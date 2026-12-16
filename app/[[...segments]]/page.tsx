@@ -1825,21 +1825,15 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
           <section className="panel">
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Karya</th><th>Status</th><th>Skor</th><th>Perlu cek</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Karya</th><th>Status</th><th>Skor</th><th>Perlu cek</th></tr></thead>
                 <tbody>
                   {works.slice(0, 12).map((work) => (
                     <tr key={work.id}>
                       <td><Link href={`/panitia/karya/${work.id}`}>{work.judul}</Link><small>{work.participant_name}</small></td>
                       <td>{work.ai_status}</td><td>{work.ai_skor ?? "—"}</td><td>{work.perlu_cek_ai ? "Ya" : "Tidak"}</td>
-                      <td>{work.perlu_cek_ai ? (
-                        <ActionForm intent="detector-retry">
-                          <input type="hidden" name="work_id" value={work.id} />
-                          <button className="btn btn-primary btn-sm" type="submit">Cek ulang</button>
-                        </ActionForm>
-                      ) : null}</td>
                     </tr>
                   ))}
-                  {!works.length ? <tr><td colSpan={5}>Belum ada karya.</td></tr> : null}
+                  {!works.length ? <tr><td colSpan={4}>Belum ada karya.</td></tr> : null}
                 </tbody>
               </table>
             </div>
@@ -1929,50 +1923,120 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
 
     if (route === "/panitia/pengumuman") {
       const page = currentPage(params);
+      const editingId = Number(value(params, "edit"));
+      const pageReturnTo = page > 1 ? `${route}?page=${page}` : route;
       const announcements = await query<Announcement>(
         "SELECT * FROM pengumuman ORDER BY created_at DESC LIMIT 11 OFFSET $1",
         [(page - 1) * 10],
       );
+      const categories: Record<string, string> = {
+        umum: "Umum",
+        jadwal: "Jadwal",
+        hasil: "Hasil lomba",
+      };
       return (
         <>
           <PageHeader eyebrow="Panitia" title="Pengumuman" text="Kelola pengumuman publik." />
           <section className="panel">
+            <div className="panel-h"><h2>Buat pengumuman</h2></div>
             <div className="panel-b">
-              <ActionForm intent="announcement-save" returnTo={route} className="form-stack">
+              <ActionForm intent="announcement-save" returnTo={route} className="form-stack announcement-create-form">
                 <FormField label="Judul" name="judul" required />
                 <FormTextArea label="Isi" name="isi" required />
-                <label className="f">Kategori
-                  <select className="input" name="kategori"><option value="umum">Umum</option><option value="jadwal">Jadwal</option><option value="hasil">Hasil lomba</option></select>
+                <label className="f" htmlFor="announcement-category-new">Kategori
+                  <select className="input" id="announcement-category-new" name="kategori">
+                    <option value="umum">Umum</option>
+                    <option value="jadwal">Jadwal</option>
+                    <option value="hasil">Hasil lomba</option>
+                  </select>
                 </label>
-                <label className="f"><span><input name="dipublikasi" type="checkbox" defaultChecked /> Publikasikan</span></label>
-                <label className="f"><span><input name="disematkan" type="checkbox" /> Sematkan</span></label>
+                <div className="announcement-checkboxes">
+                  <label className="check"><input name="dipublikasi" type="checkbox" defaultChecked />Publikasikan</label>
+                  <label className="check"><input name="disematkan" type="checkbox" />Sematkan</label>
+                </div>
                 <button className="btn btn-primary" type="submit">Tambah pengumuman</button>
               </ActionForm>
             </div>
           </section>
-          <section className="panel">
-            <div className="panel-b">
+          <section className="panel" aria-labelledby="announcement-admin-title">
+            <div className="panel-h">
+              <h2 id="announcement-admin-title">Pengumuman tersimpan</h2>
+              <span className="announcement-admin-count">{Math.min(announcements.length, 10)} pengumuman</span>
+            </div>
+            <div className="panel-b announcement-admin-list">
               {announcements.slice(0, 10).length ? announcements.slice(0, 10).map((item) => (
-                <article key={item.id}>
-                  <h3>{item.judul}</h3>
-                  <p>{item.isi}</p>
-                  <ActionForm intent="announcement-save" returnTo={route} className="form-stack">
-                    <input type="hidden" name="announcement_id" value={item.id} />
-                    <FormField label="Judul" name="judul" required defaultValue={item.judul} />
-                    <FormTextArea label="Isi" name="isi" required defaultValue={item.isi} />
-                    <label className="f">Kategori
-                      <select className="input" name="kategori" defaultValue={item.kategori}><option value="umum">Umum</option><option value="jadwal">Jadwal</option><option value="hasil">Hasil lomba</option></select>
-                    </label>
-                    <label className="f"><span><input name="dipublikasi" type="checkbox" defaultChecked={item.dipublikasi} /> Publikasikan</span></label>
-                    <label className="f"><span><input name="disematkan" type="checkbox" defaultChecked={item.disematkan} /> Sematkan</span></label>
-                    <button className="btn btn-secondary btn-sm" type="submit">Perbarui</button>
-                  </ActionForm>
-                  <ActionForm intent="announcement-delete" returnTo={route}>
-                    <input type="hidden" name="announcement_id" value={item.id} />
-                    <button className="btn btn-secondary btn-sm" type="submit">Hapus</button>
-                  </ActionForm>
+                <article className="announcement-admin-card" key={item.id}>
+                  <div className="announcement-admin-card-main">
+                    <div className="announcement-admin-card-head">
+                      <div className="announcement-admin-badges">
+                        <span className="badge b-review">{categories[item.kategori] ?? "Umum"}</span>
+                        <span className={`competition-status ${item.dipublikasi ? "status-active" : "status-draft"}`}>
+                          {item.dipublikasi ? "Dipublikasikan" : "Draf"}
+                        </span>
+                        {item.disematkan ? <span className="badge b-soon">Disematkan</span> : null}
+                      </div>
+                    </div>
+                    <div className="announcement-admin-title-row">
+                      <h3>{item.judul}</h3>
+                      <div className="announcement-admin-actions">
+                        <Link
+                          href={`${route}?edit=${item.id}${page > 1 ? `&page=${page}` : ""}`}
+                          className="competition-action competition-action-edit"
+                        >
+                          Edit
+                        </Link>
+                        <ConfirmActionForm
+                          action={submitAction}
+                          intent="announcement-delete"
+                          returnTo={pageReturnTo}
+                          confirmTitle="Hapus pengumuman?"
+                          confirmActionLabel="Ya, hapus pengumuman"
+                          confirmMessage={`Pengumuman “${item.judul}” akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`}
+                        >
+                          <input type="hidden" name="announcement_id" value={item.id} />
+                          <button className="competition-action competition-action-delete" type="submit">Hapus</button>
+                        </ConfirmActionForm>
+                      </div>
+                    </div>
+                    <p className="announcement-admin-body">{item.isi}</p>
+                    <div className="announcement-admin-meta">
+                      <span>{item.penulis || "Panitia"}</span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={dateInstant(item.created_at).toISOString()}>{dateLabel(item.created_at)}</time>
+                    </div>
+                  </div>
+                  {editingId === item.id ? (
+                    <div className="announcement-edit-panel">
+                      <div className="announcement-edit-heading">
+                        <h4>Edit pengumuman</h4>
+                        <Link href={pageReturnTo} className="btn btn-secondary btn-sm">Batal</Link>
+                      </div>
+                      <ActionForm intent="announcement-save" returnTo={pageReturnTo} className="form-stack announcement-edit-form">
+                          <input type="hidden" name="announcement_id" value={item.id} />
+                          <FormField label="Judul" name="judul" required defaultValue={item.judul} />
+                          <FormTextArea label="Isi" name="isi" required defaultValue={item.isi} />
+                          <label className="f" htmlFor={`announcement-category-${item.id}`}>Kategori
+                            <select
+                              className="input"
+                              id={`announcement-category-${item.id}`}
+                              name="kategori"
+                              defaultValue={item.kategori}
+                            >
+                              <option value="umum">Umum</option>
+                              <option value="jadwal">Jadwal</option>
+                              <option value="hasil">Hasil lomba</option>
+                            </select>
+                          </label>
+                          <div className="announcement-checkboxes">
+                            <label className="check"><input name="dipublikasi" type="checkbox" defaultChecked={item.dipublikasi} />Publikasikan</label>
+                            <label className="check"><input name="disematkan" type="checkbox" defaultChecked={item.disematkan} />Sematkan</label>
+                          </div>
+                          <button className="btn btn-primary btn-sm" type="submit">Simpan perubahan</button>
+                      </ActionForm>
+                    </div>
+                  ) : null}
                 </article>
-              )) : <p>Belum ada pengumuman.</p>}
+              )) : <p className="muted">Belum ada pengumuman.</p>}
             </div>
           </section>
           <Pagination path={route} page={page} hasNext={announcements.length > 10} />

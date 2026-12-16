@@ -6,12 +6,16 @@ export function ConfirmActionForm({
   action,
   children,
   confirmMessage,
+  confirmTitle = "Hapus lomba?",
+  confirmActionLabel = "Hapus lomba",
   returnTo,
   intent,
 }: {
   action: (data: FormData) => Promise<void>;
   children: ReactNode;
   confirmMessage: string;
+  confirmTitle?: string;
+  confirmActionLabel?: string;
   returnTo: string;
   intent: string;
 }) {
@@ -53,7 +57,7 @@ export function ConfirmActionForm({
           <div className="confirm-heading">
             <span className="confirm-icon" aria-hidden="true">!</span>
             <div>
-              <h2 id={`${dialogId}-title`}>Hapus lomba?</h2>
+            <h2 id={`${dialogId}-title`}>{confirmTitle}</h2>
               <p id={`${dialogId}-message`}>{confirmMessage}</p>
             </div>
           </div>
@@ -62,7 +66,7 @@ export function ConfirmActionForm({
               Batal
             </button>
             <button className="btn btn-sm confirm-yes" type="button" onClick={submitConfirmedAction}>
-              Hapus lomba
+              {confirmActionLabel}
             </button>
           </div>
         </div>
