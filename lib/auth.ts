@@ -20,6 +20,13 @@ type SessionPayload = {
 
 const cookieName = "kreasiwarga_session";
 
+function optionalCookieSetting(value: string | undefined): string | undefined {
+  const normalized = value?.trim();
+  return normalized && !/^(?:null|undefined)$/i.test(normalized)
+    ? normalized
+    : undefined;
+}
+
 function signingKey(): Buffer {
   const configuredKey = process.env.NEXTAUTH_SECRET ?? process.env.APP_KEY;
   if (!configuredKey) {
@@ -89,13 +96,15 @@ export async function createSession(
   const maxAge = remember ? 5 * 365 * 24 * 60 * 60 : sessionMaxAge;
   const expiresAt = Date.now() + maxAge * 1_000;
   const jar = await cookies();
+  const sessionPath = optionalCookieSetting(process.env.SESSION_PATH);
+  const sessionDomain = optionalCookieSetting(process.env.SESSION_DOMAIN);
 
   jar.set(cookieName, serialize({ userId, expiresAt }), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: process.env.SESSION_PATH || "/",
-    domain: process.env.SESSION_DOMAIN || undefined,
+    path: sessionPath?.startsWith("/") ? sessionPath : "/",
+    domain: sessionDomain,
     maxAge,
     expires: new Date(expiresAt),
   });

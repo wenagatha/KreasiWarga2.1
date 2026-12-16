@@ -33,7 +33,7 @@ function createPool(): Pool {
     connectionString,
     host: connectionString ? undefined : process.env.DB_HOST ?? "127.0.0.1",
     port: connectionString ? undefined : Number(process.env.DB_PORT ?? 5432),
-    database: connectionString ? undefined : process.env.DB_DATABASE ?? "laravel",
+    database: connectionString ? undefined : process.env.DB_DATABASE ?? "postgres",
     user: connectionString ? undefined : process.env.DB_USERNAME ?? "root",
     password: connectionString ? undefined : process.env.DB_PASSWORD,
     ssl: sslMode === "disable"

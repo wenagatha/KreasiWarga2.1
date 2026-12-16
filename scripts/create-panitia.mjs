@@ -33,8 +33,8 @@ if (!email || !email.includes("@") || !name) {
       connectionString,
       host: connectionString ? undefined : process.env.DB_HOST ?? "127.0.0.1",
       port: connectionString ? undefined : Number(process.env.DB_PORT ?? 5432),
-      database: connectionString ? undefined : process.env.DB_DATABASE ?? "laravel",
-      user: connectionString ? undefined : process.env.DB_USERNAME ?? "root",
+      database: connectionString ? undefined : process.env.DB_DATABASE ?? "postgres",
+      user: connectionString ? undefined : process.env.DB_USERNAME ?? "postgres",
       password: connectionString ? undefined : process.env.DB_PASSWORD,
       ssl: sslMode === "disable"
         ? false
