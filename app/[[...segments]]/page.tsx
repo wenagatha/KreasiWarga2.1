@@ -5,7 +5,6 @@ import { submitAction } from "@/lib/actions";
 import { query } from "@/lib/db";
 import { mediaUrl } from "@/lib/storage";
 import { createNotification, recordActivity } from "@/lib/activity";
-import { AuthPasswordField } from "@/app/components/auth-password-field";
 import { HeroSlider } from "@/app/components/hero-slider";
 
 export const dynamic = "force-dynamic";
@@ -179,7 +178,7 @@ function dateInstant(value: Date | string): Date {
 function ParticipantIcon({
   name,
 }: {
-  name: "flag" | "megaphone" | "user" | "folder" | "bell" | "menu" | "upload" | "calendar" | "pin" | "users" | "logout" | "arrow" | "dashboard" | "trophy" | "eye" | "star";
+  name: "flag" | "megaphone" | "user" | "folder" | "bell" | "menu" | "brush" | "upload" | "calendar" | "pin" | "users" | "logout" | "arrow" | "dashboard" | "trophy" | "eye" | "star";
 }) {
   const paths: Record<typeof name, React.ReactNode> = {
     flag: <path d="M5 21V4m0 0h11l-2 4 2 4H5" />,
@@ -188,6 +187,7 @@ function ParticipantIcon({
     folder: <path d="M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z" />,
     bell: <><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 004 0" /></>,
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    brush: <><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 114.03 4.03l-8.06 8.08" /><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 00-3-3.02z" /></>,
     upload: <path d="M12 16V4m-6 6 6-6 6 6M4 20h16" />,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4m8-4v4" /></>,
     pin: <><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></>,
@@ -331,16 +331,18 @@ function FormTextArea({
   name,
   required = false,
   defaultValue,
+  rows,
 }: {
   label: string;
   name: string;
   required?: boolean;
   defaultValue?: string;
+  rows?: number;
 }) {
   return (
     <label className="f">
       {label}
-      <textarea className="input" name={name} required={required} defaultValue={defaultValue} />
+      <textarea className="input" name={name} rows={rows} required={required} defaultValue={defaultValue} />
     </label>
   );
 }
@@ -377,111 +379,72 @@ function AuthField({
   autoComplete: string;
 }) {
   return (
-    <label htmlFor={name}>
-      <span className="auth-field-label">{label}<span aria-hidden="true"> *</span></span>
-      <input id={name} name={name} type={type} autoComplete={autoComplete} required />
-    </label>
+    <div>
+      <label className="f" htmlFor={name}>{label}<span aria-hidden="true" style={{ color: "var(--orange-deep)" }}> *</span></label>
+      <input className="input" id={name} name={name} type={type} autoComplete={autoComplete} required />
+    </div>
   );
 }
 
-async function publicHeader(user: AppUser | null, isLanding = false) {
+async function publicHeader(user: AppUser | null) {
   const unread = user
     ? await query<{ count: string }>(
         "SELECT COUNT(*) AS count FROM notifikasi WHERE user_id = $1 AND dibaca = FALSE",
         [user.id],
       )
     : [];
-  const notifications = user && isLanding
+  const notifications = user
     ? await query<{ pesan: string; dibaca: boolean; created_at: Date }>(
         "SELECT pesan, dibaca, created_at FROM notifikasi WHERE user_id = $1 ORDER BY created_at DESC LIMIT 3",
         [user.id],
       )
     : [];
-  const dashboardUrl = user
-    ? hasPanitiaAccess(user)
-      ? "/panitia/dashboard"
-      : "/beranda"
-    : "/masuk";
-
-  if (isLanding) {
-    return (
-      <header className="pnav landing-pnav">
-        <div className="wrap">
-          {user ? (
-            <details className="notification-popover">
-              <summary className="landing-icon iconbtn landing-notification-toggle" aria-label="Notifikasi">
-                <ParticipantIcon name="bell" />
-                {Number(unread[0]?.count ?? 0) > 0 ? <span className="pip" aria-hidden="true" /> : null}
-              </summary>
-              <div className="notification-sheet">
-                <div className="notification-sheet-head">
-                  <h2>Notifikasi</h2>
-                  <Link href={hasPanitiaAccess(user) ? "/panitia/notifikasi" : "/notifikasi"}>Lihat semua</Link>
-                </div>
-                {notifications.length ? notifications.map((item, index) => (
-                  <article className={item.dibaca ? undefined : "is-unread"} key={`${item.created_at}-${index}`}>
-                    <p>{item.pesan}</p>
-                    <small>{relativeDateLabel(item.created_at)}</small>
-                  </article>
-                )) : <p className="muted">Belum ada notifikasi.</p>}
-                {!hasPanitiaAccess(user) && Number(unread[0]?.count ?? 0) > 0 ? (
-                  <ActionForm intent="notifications-read" className="">
-                    <button className="notification-read" type="submit">Tandai semua dibaca</button>
-                  </ActionForm>
-                ) : null}
-              </div>
-            </details>
-          ) : <span aria-hidden="true" />}
-          <Link className="logo landing-brand" href="/" aria-label="KreasiWarga beranda">
-            <span className="logo-mark" aria-hidden="true">✎</span>
-            <span>Kreasi<b>Warga</b></span>
-          </Link>
-          <div className="landing-header-actions">
-            <details className="landing-menu">
-              <summary aria-label="Buka menu"><ParticipantIcon name="menu" /></summary>
-              <nav className="landing-menu-sheet" aria-label="Navigasi utama">
-                <Link href="/">Beranda</Link>
-                <Link href="/galeri">Galeri Karya</Link>
-                <Link href="/pengumuman">Pengumuman</Link>
-                <Link href="/pemenang">Pemenang</Link>
-              </nav>
-            </details>
-            <Link href={user ? (hasPanitiaAccess(user) ? "/panitia/profil" : "/profil") : "/masuk"} className="landing-icon" aria-label="Profil">
-              <ParticipantIcon name="user" />
-            </Link>
-          </div>
-        </div>
-      </header>
-    );
-  }
 
   return (
     <header className="pnav landing-pnav">
       <div className="wrap">
-        <Link className="landing-brand" href="/">KreasiWarga</Link>
-        <nav className="kw-inline" aria-label="Navigasi utama">
-          <Link href="/">Beranda</Link>
-          <Link href="/galeri">Galeri Karya</Link>
-          <Link href="/pengumuman">Pengumuman</Link>
-          <Link href="/pemenang">Pemenang</Link>
-        </nav>
-        <div className="kw-inline">
-          {user ? (
-            <>
-              <Link href={hasPanitiaAccess(user) ? "/panitia/notifikasi" : "/notifikasi"}>
-                Notifikasi{Number(unread[0]?.count ?? 0) ? ` (${unread[0].count})` : ""}
-              </Link>
-              <Link href={dashboardUrl}>Dashboard</Link>
-              <ActionForm intent="logout" className="kw-inline">
-                <button className="kw-button secondary" type="submit">Keluar</button>
-              </ActionForm>
-            </>
-          ) : (
-            <>
-              <Link href="/masuk">Masuk</Link>
-              <Link className="kw-button" href="/daftar-akun">Daftar</Link>
-            </>
-          )}
+        {user ? (
+          <details className="notification-popover">
+            <summary className="landing-icon iconbtn landing-notification-toggle" aria-label="Notifikasi">
+              <ParticipantIcon name="bell" />
+              {Number(unread[0]?.count ?? 0) > 0 ? <span className="pip" aria-hidden="true" /> : null}
+            </summary>
+            <div className="notification-sheet">
+              <div className="notification-sheet-head">
+                <h2>Notifikasi</h2>
+                <Link href={hasPanitiaAccess(user) ? "/panitia/notifikasi" : "/notifikasi"}>Lihat semua</Link>
+              </div>
+              {notifications.length ? notifications.map((item, index) => (
+                <article className={item.dibaca ? undefined : "is-unread"} key={`${item.created_at}-${index}`}>
+                  <p>{item.pesan}</p>
+                  <small>{relativeDateLabel(item.created_at)}</small>
+                </article>
+              )) : <p className="muted">Belum ada notifikasi.</p>}
+              {!hasPanitiaAccess(user) && Number(unread[0]?.count ?? 0) > 0 ? (
+                <ActionForm intent="notifications-read" className="">
+                  <button className="notification-read" type="submit">Tandai semua dibaca</button>
+                </ActionForm>
+              ) : null}
+            </div>
+          </details>
+        ) : <span aria-hidden="true" />}
+        <Link className="logo landing-brand" href="/" aria-label="KreasiWarga beranda">
+          <span className="logo-mark" aria-hidden="true">✎</span>
+          <span>Kreasi<b>Warga</b></span>
+        </Link>
+        <div className="landing-header-actions">
+          <details className="landing-menu">
+            <summary aria-label="Buka menu"><ParticipantIcon name="menu" /></summary>
+            <nav className="landing-menu-sheet" aria-label="Navigasi utama">
+              <Link href="/">Beranda</Link>
+              <Link href="/galeri">Galeri Karya</Link>
+              <Link href="/pengumuman">Pengumuman</Link>
+              <Link href="/pemenang">Pemenang</Link>
+            </nav>
+          </details>
+          <Link href={user ? (hasPanitiaAccess(user) ? "/panitia/profil" : "/profil") : "/masuk"} className="landing-icon" aria-label="Profil">
+            <ParticipantIcon name="user" />
+          </Link>
         </div>
       </div>
     </header>
@@ -503,34 +466,6 @@ function participantShell(
     .join("");
   const isCompetitionRegistration = route === "/karya/unggah" || /^\/lomba\/[^/]+\/daftar$/.test(route);
   const profileImage = mediaUrl(user.foto_profil);
-
-  if (isCompetitionRegistration) {
-    return (
-      <div className="submission-page">
-        <header className="submission-header">
-          <div className="submission-header-inner">
-            <div className="submission-header-copy">
-              <span className="eyebrow">Pendaftaran Lomba</span>
-              <nav className="submission-breadcrumbs" aria-label="Breadcrumb">
-                <Link href="/beranda">Beranda</Link>
-                <span aria-hidden="true">›</span>
-                <span aria-current="page">Pendaftaran Lomba</span>
-              </nav>
-              <p>Langkah 1 dari 2: Pengisian Data Karya</p>
-            </div>
-            <div className="submission-participant">
-              <ParticipantIcon name="user" />
-              <span>Peserta: <strong>{user.name}</strong></span>
-            </div>
-          </div>
-        </header>
-        <main className="submission-main">
-          <Flash params={params} inApp />
-          {children}
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="app">
@@ -608,7 +543,21 @@ async function shell(
   currentRoute = "/",
 ) {
   if (isAuth) {
-    return <main className="auth-page">{children}</main>;
+    return (
+      <div className="auth">
+        <section className="auth-form">
+          <Link className="logo" href="/" aria-label="KreasiWarga beranda">
+            <span className="logo-mark"><ParticipantIcon name="brush" /></span>
+            <span>Kreasi<b>Warga</b></span>
+          </Link>
+          <Flash params={params} inApp />
+          {children}
+        </section>
+        <div className="auth-art" aria-hidden="true">
+          <img src="/images/kreasiwarga/hero.jpg" alt="" />
+        </div>
+      </div>
+    );
   }
 
   if (user?.role === "peserta" && participantRoute) {
@@ -677,7 +626,7 @@ async function shell(
   if (isLanding) {
     return (
       <>
-        {await publicHeader(user, true)}
+        {await publicHeader(user)}
         <Flash params={params} />
         <main>{children}</main>
         <footer className="pf">
@@ -924,87 +873,50 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
     if (user) redirect(hasPanitiaAccess(user) ? "/panitia/dashboard" : "/beranda");
     const next = value(params, "next");
     return (
-      <div className="auth-card auth-card-login">
-        <section className="auth-form">
-          <Link className="logo auth-logo" href="/" aria-label="KreasiWarga beranda">
-            <span className="logo-mark" aria-hidden="true">✎</span>
-            <span>Kreasi<b>Warga</b></span>
-          </Link>
-          <Flash params={params} />
-          <div className="auth-form-content">
-            <h1>Selamat datang kembali</h1>
-            <p className="auth-description">Masuk untuk melanjutkan perjalanan kreasimu.</p>
-            <ActionForm intent="login" className="auth-form-fields">
-              <input type="hidden" name="next" value={next} />
-              <AuthField label="Email" name="email" type="email" autoComplete="email" />
-              <label>
-                <span className="auth-field-label">Kata sandi<span aria-hidden="true"> *</span></span>
-                <AuthPasswordField name="password" autoComplete="current-password" />
-              </label>
-              <button className="kw-button auth-submit" type="submit">Masuk <span aria-hidden="true">→</span></button>
-            </ActionForm>
-            <p className="auth-switch">Belum punya akun? <Link href="/daftar-akun">Daftar</Link></p>
-          </div>
-        </section>
-        <aside className="auth-art" aria-label="KreasiWarga tumbuh bersama">
-          <div className="auth-art-copy">
-            <h2>Kreasi tumbuh bersama</h2>
-            <p>Ruang warga untuk berbagi ide dan merayakan karya.</p>
-            <div className="auth-art-dots" aria-hidden="true"><i /><i /><i /><i /></div>
-          </div>
-        </aside>
-      </div>
+      <>
+        <h1>Masuk ke KreasiWarga</h1>
+        <p className="muted">Satu form untuk peserta dan panitia.</p>
+        <ActionForm intent="login" className="form-stack">
+          <input type="hidden" name="next" value={next} />
+          <AuthField label="Email" name="email" type="email" autoComplete="email" />
+          <AuthField label="Kata sandi" name="password" type="password" autoComplete="current-password" />
+          <button className="btn btn-primary btn-block" type="submit">Masuk <ParticipantIcon name="arrow" /></button>
+        </ActionForm>
+        <p className="auth-switch">Belum punya akun? <Link href="/daftar-akun">Daftar sebagai peserta</Link></p>
+      </>
     );
   }
 
   if (route === "/daftar-akun") {
     if (user) redirect(hasPanitiaAccess(user) ? "/panitia/dashboard" : "/beranda");
-    const rts = await query<{ id: number; nama: string }>(
-      "SELECT id, nama FROM rts WHERE aktif = TRUE ORDER BY nama",
+    const rts = await query<{ id: number; nama: string; kode: string }>(
+      "SELECT id, nama, kode FROM rts WHERE aktif = TRUE ORDER BY nama",
     );
     return (
-      <div className="auth-card auth-card-register">
-        <section className="auth-form">
-          <Link className="logo auth-logo" href="/" aria-label="KreasiWarga beranda">
-            <span className="logo-mark" aria-hidden="true">✎</span>
-            <span>Kreasi<b>Warga</b></span>
-          </Link>
-          <Flash params={params} />
-          <div className="auth-form-content">
-            <h1>Buat akun peserta</h1>
-            <p className="auth-description">Daftar untuk mengunggah satu karya lomba.</p>
-            <ActionForm intent="register" className="auth-form-fields">
-              <AuthField label="Nama" name="name" autoComplete="name" />
-              <AuthField label="Email" name="email" type="email" autoComplete="email" />
-              <label htmlFor="rt_id">
-                <span className="auth-field-label">RT<span aria-hidden="true"> *</span></span>
-                <select id="rt_id" name="rt_id" required defaultValue="">
-                  <option value="" disabled>Pilih RT tempat tinggal</option>
-                  {rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}
-                </select>
-              </label>
-              {rts.length === 0 ? <p className="auth-field-error" role="status">Pilihan RT belum tersedia. Silakan hubungi panitia.</p> : null}
-              <label>
-                <span className="auth-field-label">Kata sandi<span aria-hidden="true"> *</span></span>
-                <AuthPasswordField name="password" autoComplete="new-password" />
-              </label>
-              <label>
-                <span className="auth-field-label">Ulangi kata sandi<span aria-hidden="true"> *</span></span>
-                <AuthPasswordField name="password_confirmation" autoComplete="new-password" />
-              </label>
-              <button className="kw-button auth-submit" type="submit">Buat akun <span aria-hidden="true">→</span></button>
-            </ActionForm>
-            <p className="auth-switch">Sudah punya akun? <Link href="/masuk">Masuk</Link></p>
+      <>
+        <h1>Buat akun peserta</h1>
+        <p className="muted">Daftar untuk mengunggah satu karya lomba.</p>
+        <ActionForm intent="register" className="form-stack">
+          <AuthField label="Nama" name="name" autoComplete="name" />
+          <AuthField label="Email" name="email" type="email" autoComplete="email" />
+          <div>
+            <label className="f" htmlFor="rt_id">RT<span aria-hidden="true" style={{ color: "var(--orange-deep)" }}> *</span></label>
+            <select className="input" id="rt_id" name="rt_id" required defaultValue="">
+              <option value="">Pilih RT tempat tinggal</option>
+              {rts.map((rt) => (
+                <option value={rt.id} key={rt.id}>
+                  {rt.nama}{rt.kode !== rt.nama ? ` (${rt.kode})` : ""}
+                </option>
+              ))}
+            </select>
+            {rts.length === 0 ? <p className="field-err" role="status">Pilihan RT belum tersedia. Silakan hubungi panitia.</p> : null}
           </div>
-        </section>
-        <aside className="auth-art" aria-label="KreasiWarga tumbuh bersama">
-          <div className="auth-art-copy">
-            <h2>Kreasi tumbuh bersama</h2>
-            <p>Ruang warga untuk berbagi ide dan merayakan karya.</p>
-            <div className="auth-art-dots" aria-hidden="true"><i /><i /><i /><i /></div>
-          </div>
-        </aside>
-      </div>
+          <AuthField label="Kata sandi" name="password" type="password" autoComplete="new-password" />
+          <AuthField label="Ulangi kata sandi" name="password_confirmation" type="password" autoComplete="new-password" />
+          <button className="btn btn-primary btn-block" type="submit">Buat akun <ParticipantIcon name="arrow" /></button>
+        </ActionForm>
+        <p className="auth-switch">Sudah punya akun? <Link href="/masuk">Masuk</Link></p>
+      </>
     );
   }
 
@@ -1381,9 +1293,9 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
       const competitionImage = mediaUrl(competition?.gambar) ?? "/images/kreasiwarga/poster-1.jpg";
       return (
         <section className="submission-layout" aria-label="Formulir pendaftaran lomba">
-          <aside className="submission-info-card">
+          <aside className="submission-info-card" aria-label="Informasi lomba">
             <figure className="submission-cover">
-              <img src={competitionImage} alt={`Poster ${competition?.nama ?? "lomba"}`} />
+              <img src={competitionImage} width="768" height="1024" alt={`Poster ${competition?.nama ?? "lomba"}`} />
             </figure>
             <div className="submission-info">
               <span className="submission-info-label">Informasi lomba</span>
@@ -1424,7 +1336,13 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
             </div>
             {work && work.status !== "menunggu" ? (
               <div className="submission-locked" role="status">
-                Karya sedang ditinjau dan tidak dapat diubah.
+                <div className="submission-locked-heading">
+                  <strong>{work.judul}</strong>
+                  <StatusBadge status={work.status} />
+                </div>
+                <p>{work.deskripsi}</p>
+                {work.catatan_panitia ? <p><b>Catatan panitia:</b> {work.catatan_panitia}</p> : null}
+                <p className="muted">Karya hanya dapat diganti saat status Menunggu.</p>
               </div>
             ) : (
               <ActionForm
@@ -1433,13 +1351,13 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
                 className="submission-form"
               >
                 {competition?.id ? <input type="hidden" name="lomba_id" value={competition.id} /> : availableCompetitions.length ? (
-                  <label className="f">
-                    Pilih lomba *
-                    <select className="input" name="lomba_id" required defaultValue="">
+                  <div>
+                    <label className="f" htmlFor="lomba_id">Pilih lomba <span aria-hidden="true" style={{ color: "var(--orange-deep)" }}>*</span></label>
+                    <select className="input" id="lomba_id" name="lomba_id" required defaultValue="">
                       <option value="">Pilih lomba</option>
                       {availableCompetitions.map((item) => <option key={item.id} value={item.id ?? ""}>{item.nama}</option>)}
                     </select>
-                  </label>
+                  </div>
                 ) : null}
                 <FormField
                   label="Nama peserta *"
@@ -1448,21 +1366,22 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
                   defaultValue={work?.nama_peserta ?? participant.name}
                 />
                 <FormField label="Judul *" name="judul" required defaultValue={work?.judul} />
-                <FormTextArea label="Deskripsi *" name="deskripsi" required defaultValue={work?.deskripsi} />
+                <FormTextArea label="Deskripsi *" name="deskripsi" required rows={4} defaultValue={work?.deskripsi} />
                 <div className="submission-file-field">
-                  <span className="submission-file-label">
-                    File poster (JPG/JPEG/PNG, maks 10 MB){work ? " (opsional)" : " *"}
-                  </span>
+                  <label className="submission-file-label" htmlFor="poster">
+                    File poster (JPG/JPEG/PNG, maks 10 MB) <span aria-hidden="true">*</span>
+                  </label>
                   <label className="submission-dropzone">
                     <ParticipantIcon name="upload" />
                     <span>Tarik &amp; lepas file poster di sini, atau klik untuk memilih</span>
                     <span className="submission-file-button">Pilih File</span>
                     <small>JPG / JPEG / PNG · Maksimal 10 MB</small>
                     <input
+                      id="poster"
                       name="poster"
                       type="file"
                       accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                      required={!work}
+                      required
                     />
                   </label>
                 </div>
