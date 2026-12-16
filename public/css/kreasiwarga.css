@@ -810,14 +810,17 @@
     .side .side-foot,.side .help + .side-foot{margin-top:0;margin-left:auto}
     .side .side-foot-btn{width:auto;white-space:nowrap}
         }
-        .confirm-dialog{margin:auto;width:calc(100% - 32px);max-width:400px;padding:0;border:2px solid var(--navy);border-radius:var(--r-md);background:var(--white);color:var(--navy);box-shadow:var(--shadow-lg)}
-        .confirm-dialog::backdrop{background:rgba(36,48,71,.55)}
-        .confirm-body{padding:24px}
-        .confirm-body h2{font-size:22px;margin-bottom:8px}
-        .confirm-body p{color:var(--navy-soft);margin-bottom:20px}
-        .confirm-actions{display:flex;justify-content:flex-end;gap:10px}
-        .confirm-yes{background:#A23B3B;color:var(--white);border-color:var(--navy)}
-        .confirm-yes:hover{background:#8A2F2F}
+  .confirm-dialog{margin:auto;width:calc(100% - 32px);max-width:440px;padding:0;border:2px solid var(--navy);border-radius:var(--r-md);background:var(--white);color:var(--navy);box-shadow:var(--shadow-lg);text-align:left}
+  .confirm-dialog::backdrop{background:rgba(36,48,71,.42);backdrop-filter:blur(2px)}
+  .confirm-body{padding:24px}
+  .confirm-heading{display:flex;align-items:flex-start;gap:14px}
+  .confirm-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border:2px solid var(--orange);border-radius:12px;background:var(--cream);color:var(--orange-deep);font-family:var(--font-head);font-size:22px;font-weight:800}
+  .confirm-body h2{margin:2px 0 8px;font-size:22px;text-align:left}
+  .confirm-body p{margin:0 0 22px;color:var(--navy-soft);font-size:14px;line-height:1.55;text-align:left}
+  .confirm-actions{display:flex;justify-content:flex-end;gap:10px}
+  .confirm-yes{background:#A23B3B;color:var(--white);border-color:var(--navy);box-shadow:var(--shadow)}
+  .confirm-yes:hover{background:#8A2F2F;transform:translate(-1px,-1px)}
+  @media (max-width:480px){.confirm-body{padding:20px}.confirm-actions .btn{flex:1;justify-content:center}}
 
   /* competition detail */
   .detail{display:grid;grid-template-columns:1fr;gap:28px;padding:44px 0 8px}

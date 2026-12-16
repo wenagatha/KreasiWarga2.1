@@ -800,7 +800,7 @@ export async function submitAction(data: FormData): Promise<void> {
         "SELECT id, dibuat_oleh, gambar FROM lombas WHERE id = $1 LIMIT 1",
         [competitionId],
       );
-      if (!competition || competition.dibuat_oleh !== actor.id) {
+      if (!competition || String(competition.dibuat_oleh) !== String(actor.id)) {
         fail("/panitia/lomba", "Anda hanya dapat menghapus lomba yang dibuat sendiri.");
       }
       const [work] = await query<{ id: number }>(
@@ -887,7 +887,7 @@ export async function submitAction(data: FormData): Promise<void> {
             "SELECT id, dibuat_oleh, gambar FROM lombas WHERE id = $1 FOR UPDATE",
             [competitionId],
           )).rows;
-          if (!existing || existing.dibuat_oleh !== actor.id) {
+          if (!existing || String(existing.dibuat_oleh) !== String(actor.id)) {
             throw new Error("Anda hanya dapat mengubah lomba yang dibuat sendiri.");
           }
           oldCover = existing.gambar;

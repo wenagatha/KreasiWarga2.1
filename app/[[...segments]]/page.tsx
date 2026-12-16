@@ -6,6 +6,7 @@ import { query } from "@/lib/db";
 import { mediaUrl } from "@/lib/storage";
 import { createNotification, recordActivity } from "@/lib/activity";
 import { HeroSlider } from "@/app/components/hero-slider";
+import { ConfirmActionForm } from "@/app/components/confirm-action-form";
 
 export const dynamic = "force-dynamic";
 
@@ -2109,13 +2110,18 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
                         <td data-label="Status"><span className={`competition-status ${item.status === "aktif" ? "status-active" : item.status === "draft" ? "status-draft" : "status-ended"}`}>{item.status === "aktif" ? "Aktif" : item.status === "draft" ? "Draft" : "Selesai"}</span></td>
                         <td data-label="Pembuat"><span className="competition-maker">{item.pembuat_nama || "Tidak diketahui"}</span></td>
                         <td data-label="Aksi" className="competition-actions">
-                          {item.dibuat_oleh === staff.id ? (
+                          {String(item.dibuat_oleh) === String(staff.id) ? (
                             <>
                               <Link href={`/panitia/lomba/${item.id}/edit`} className="competition-action competition-action-edit">Edit</Link>
-                              <ActionForm intent="competition-delete" returnTo={route}>
+                              <ConfirmActionForm
+                                action={submitAction}
+                                intent="competition-delete"
+                                returnTo={route}
+                                confirmMessage={`Lomba “${item.nama}” akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`}
+                              >
                                 <input type="hidden" name="competition_id" value={item.id ?? ""} />
                                 <button className="competition-action competition-action-delete" type="submit">Hapus</button>
-                              </ActionForm>
+                              </ConfirmActionForm>
                             </>
                           ) : <span className="kw-muted">—</span>}
                         </td>
@@ -2276,7 +2282,7 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         ketentuan: string | string[] | null;
         dibuat_oleh: number | null;
       }>("SELECT * FROM lombas WHERE id = $1 LIMIT 1", [competitionId]);
-      if (!competition?.id || competition.dibuat_oleh !== staff.id) {
+      if (!competition?.id || String(competition.dibuat_oleh) !== String(staff.id)) {
         notFound();
       }
 
