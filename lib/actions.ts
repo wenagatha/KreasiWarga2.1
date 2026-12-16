@@ -26,6 +26,16 @@ function isConnectionReset(error: unknown): boolean {
     error.code === "ECONNRESET";
 }
 
+function isMissingUploadError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  return ("name" in error && error.name === "NoSuchKey") ||
+    ("Code" in error && error.Code === "NoSuchKey") ||
+    ("code" in error && error.code === "NoSuchKey");
+}
+
 function isDuplicateEmailError(error: unknown): boolean {
   return typeof error === "object" &&
     error !== null &&
@@ -492,10 +502,26 @@ export async function submitAction(data: FormData): Promise<void> {
       "SELECT id, file_poster, ai_status, perlu_cek_ai FROM karya WHERE id = $1 LIMIT 1",
       [workId],
     );
-    if (!work || !work.perlu_cek_ai || !["gagal", "dilewati"].includes(work.ai_status)) {
+    if (!work || !work.perlu_cek_ai) {
       fail("/panitia/ai-detector", "Karya ini tidak memenuhi syarat untuk pemeriksaan ulang.");
     }
-    const file = await readUpload(work.file_poster);
+    let file: Awaited<ReturnType<typeof readUpload>>;
+    try {
+      file = await readUpload(work.file_poster);
+    } catch (error) {
+      if (!isMissingUploadError(error)) {
+        throw error;
+      }
+
+      console.error("AI Detector retry could not find the poster in object storage.", {
+        workId: work.id,
+      });
+      fail(
+        "/panitia/ai-detector",
+        `Poster tidak ditemukan di bucket Supabase aplikasi pada key "${work.file_poster}". Pastikan file berada di bucket dan path tersebut.`,
+      );
+    }
+
     await query(
       "UPDATE karya SET ai_status = 'menunggu', updated_at = CURRENT_TIMESTAMP WHERE id = $1",
       [work.id],

@@ -1832,7 +1832,7 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
                     <tr key={work.id}>
                       <td><Link href={`/panitia/karya/${work.id}`}>{work.judul}</Link><small>{work.participant_name}</small></td>
                       <td>{work.ai_status}</td><td>{work.ai_skor ?? "—"}</td><td>{work.perlu_cek_ai ? "Ya" : "Tidak"}</td>
-                      <td>{work.perlu_cek_ai && ["gagal", "dilewati"].includes(work.ai_status) ? (
+                      <td>{work.perlu_cek_ai ? (
                         <ActionForm intent="detector-retry">
                           <input type="hidden" name="work_id" value={work.id} />
                           <button className="btn btn-primary btn-sm" type="submit">Cek ulang</button>
@@ -2055,19 +2055,73 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
     }
 
     if (route === "/panitia/profil") {
+      const [profileStats] = await query<{ created_at: Date | null; competition_count: number }>(
+        `SELECT u.created_at,
+                (SELECT COUNT(*)::int FROM lombas WHERE dibuat_oleh = u.id) AS competition_count
+           FROM users u
+          WHERE u.id = $1`,
+        [staff.id],
+      );
+      const initials = staff.name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toLocaleUpperCase("id-ID") ?? "")
+        .join("");
+      const profileImage = mediaUrl(staff.foto_profil);
+      const joinedDate = profileStats?.created_at
+        ? new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: "Asia/Jakarta" })
+          .format(dateInstant(profileStats.created_at))
+        : "-";
+
       return (
         <>
-          <PageHeader eyebrow="Panitia" title="Profil" text="Perbarui data akun." />
-          <section className="panel">
-            <div className="panel-b">
-              <ActionForm intent="profile-update" returnTo={route} className="form-stack">
-                <FormField label="Nama" name="name" required defaultValue={staff.name} />
-                <FormField label="Email" name="email" type="email" required defaultValue={staff.email} />
-                <label className="f">Foto profil<input className="input" name="foto" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
-                <button className="btn btn-primary" type="submit">Simpan profil</button>
+          <header className="ph">
+            <div>
+              <span className="eyebrow">Panitia</span>
+              <h1>Profil</h1>
+              <p>Perbarui nama, email, foto, dan kata sandi.</p>
+            </div>
+          </header>
+          <div className="prof">
+            <aside className="panel prof-card" aria-label="Ringkasan akun">
+              <div className="avatar lg">
+                {profileImage ? <img src={profileImage} width="96" height="96" alt={`Foto profil ${staff.name}`} /> : initials}
+              </div>
+              <h2>{staff.name}</h2>
+              <p className="muted">{staff.email}</p>
+              <div className="mini">
+                <div><strong>{joinedDate}</strong>Bergabung</div>
+                <div><strong>{Number(profileStats?.competition_count ?? 0).toLocaleString("id-ID")}</strong>Lomba dibuat</div>
+              </div>
+            </aside>
+            <div className="profile-forms">
+              <ActionForm intent="profile-update" returnTo={route} className="panel">
+                <div className="panel-h"><h2>Data akun</h2></div>
+                <div className="panel-b form-grid">
+                  <FormField label="Nama" name="name" required defaultValue={staff.name} />
+                  <FormField label="Email" name="email" type="email" required defaultValue={staff.email} />
+                  <label className="full">Foto profil (JPG/PNG/WebP, maks 2 MB)<input name="foto" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
+                </div>
+                <div className="panel-f">
+                  <button className="btn btn-primary" type="submit">Simpan profil</button>
+                </div>
+              </ActionForm>
+
+              <ActionForm intent="password-update" returnTo={route} className="panel">
+                <div className="panel-h"><h2>Ubah kata sandi</h2></div>
+                <div className="panel-b form-grid">
+                  <FormField label="Kata sandi lama" name="password_lama" type="password" required />
+                  <FormField label="Kata sandi baru" name="password_baru" type="password" required />
+                  <FormField label="Ulangi kata sandi baru" name="password_baru_confirmation" type="password" required />
+                </div>
+                <div className="panel-f">
+                  <button className="btn btn-primary" type="submit">Ubah kata sandi</button>
+                </div>
               </ActionForm>
             </div>
-          </section>
+          </div>
         </>
       );
     }
