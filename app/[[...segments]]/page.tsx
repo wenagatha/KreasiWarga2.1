@@ -482,6 +482,34 @@ function participantShell(
   const isCompetitionRegistration = route === "/karya/unggah" || /^\/lomba\/[^/]+\/daftar$/.test(route);
   const profileImage = mediaUrl(user.foto_profil);
 
+  if (isCompetitionRegistration) {
+    return (
+      <div className="submission-page">
+        <header className="submission-header">
+          <div className="submission-header-inner">
+            <div className="submission-header-copy">
+              <span className="eyebrow">Pendaftaran Lomba</span>
+              <nav className="submission-breadcrumbs" aria-label="Breadcrumb">
+                <Link href="/beranda">Beranda</Link>
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">Pendaftaran Lomba</span>
+              </nav>
+              <p>Langkah 1 dari 2: Pengisian Data Karya</p>
+            </div>
+            <div className="submission-participant">
+              <ParticipantIcon name="user" />
+              <span>Peserta: <strong>{user.name}</strong></span>
+            </div>
+          </div>
+        </header>
+        <main className="submission-main">
+          <Flash params={params} inApp />
+          {children}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <aside className="side" aria-label="Menu peserta">
@@ -1312,27 +1340,101 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
           LIMIT 1`,
         [participant.id, competition?.id ?? null],
       );
+      const competitionImage = mediaUrl(competition?.gambar) ?? "/images/kreasiwarga/poster-1.jpg";
       return (
-        <section className="kw-card">
-          <h1>Form Pendaftaran</h1>
-          {competition ? <p>{competition.nama} · batas {dateLabel(competition.batas_pendaftaran)}</p> : null}
-          {work && work.status !== "menunggu" ? <p>Karya sedang ditinjau dan tidak dapat diubah.</p> : (
-            <ActionForm intent="upload" returnTo="/karya/unggah">
-              {competition?.id ? <input type="hidden" name="lomba_id" value={competition.id} /> : availableCompetitions.length ? (
-                <label>Pilih lomba
-                  <select name="lomba_id" required>
-                    <option value="">Pilih lomba</option>
-                    {availableCompetitions.map((item) => <option key={item.id} value={item.id ?? ""}>{item.nama}</option>)}
-                  </select>
-                </label>
+        <section className="submission-layout" aria-label="Formulir pendaftaran lomba">
+          <aside className="submission-info-card">
+            <figure className="submission-cover">
+              <img src={competitionImage} alt={`Poster ${competition?.nama ?? "lomba"}`} />
+            </figure>
+            <div className="submission-info">
+              <span className="submission-info-label">Informasi lomba</span>
+              <h1>{competition?.nama ?? "Pendaftaran Karya"}</h1>
+              <div className="submission-description">
+                <strong>Deskripsi Lomba</strong>
+                <p>{competition?.deskripsi || competition?.tagline || "Unggah karya terbaikmu untuk mengikuti lomba ini."}</p>
+              </div>
+              {competition ? (
+                <>
+                  <div className="submission-period">
+                    <span className="submission-period-icon"><ParticipantIcon name="calendar" /></span>
+                    <span>
+                      Periode Pendaftaran
+                      <strong>
+                        {competition.buka_pendaftaran ? `${dateLabel(competition.buka_pendaftaran)} – ` : "Dibuka sampai "}
+                        {dateLabel(competition.batas_pendaftaran)}
+                      </strong>
+                    </span>
+                  </div>
+                  <div className="submission-rules">
+                    <strong>Detail / Ketentuan</strong>
+                    <div className="submission-rule-grid">
+                      <div><span>Kategori:</span><b>{competition.kategori || "Poster"}</b></div>
+                      <div><span>Format File:</span><b>JPG / JPEG / PNG</b></div>
+                      <div><span>Maks. Ukuran:</span><b>10 MB</b></div>
+                    </div>
+                  </div>
+                </>
               ) : null}
-              <FormField label="Nama peserta" name="nama_peserta" required defaultValue={work?.nama_peserta} />
-              <FormField label="Judul karya" name="judul" required defaultValue={work?.judul} />
-              <FormTextArea label="Deskripsi" name="deskripsi" required defaultValue={work?.deskripsi} />
-              <label>Poster (JPG, JPEG, PNG; maksimal 10 MB)<input name="poster" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required={!work} /></label>
-              <button className="kw-button" type="submit">Kirim karya</button>
-            </ActionForm>
-          )}
+            </div>
+          </aside>
+
+          <section className="submission-form-card" aria-labelledby="submission-form-title">
+            <div className="submission-form-heading">
+              <h2 id="submission-form-title">Formulir Pendaftaran Karya</h2>
+              <p>Mohon lengkapi seluruh data di bawah ini.</p>
+            </div>
+            {work && work.status !== "menunggu" ? (
+              <div className="submission-locked" role="status">
+                Karya sedang ditinjau dan tidak dapat diubah.
+              </div>
+            ) : (
+              <ActionForm
+                intent="upload"
+                returnTo={slug ? `/lomba/${slug}/daftar` : "/karya/unggah"}
+                className="submission-form"
+              >
+                {competition?.id ? <input type="hidden" name="lomba_id" value={competition.id} /> : availableCompetitions.length ? (
+                  <label className="f">
+                    Pilih lomba *
+                    <select className="input" name="lomba_id" required defaultValue="">
+                      <option value="">Pilih lomba</option>
+                      {availableCompetitions.map((item) => <option key={item.id} value={item.id ?? ""}>{item.nama}</option>)}
+                    </select>
+                  </label>
+                ) : null}
+                <FormField
+                  label="Nama peserta *"
+                  name="nama_peserta"
+                  required
+                  defaultValue={work?.nama_peserta ?? participant.name}
+                />
+                <FormField label="Judul *" name="judul" required defaultValue={work?.judul} />
+                <FormTextArea label="Deskripsi *" name="deskripsi" required defaultValue={work?.deskripsi} />
+                <div className="submission-file-field">
+                  <span className="submission-file-label">
+                    File poster (JPG/JPEG/PNG, maks 10 MB){work ? " (opsional)" : " *"}
+                  </span>
+                  <label className="submission-dropzone">
+                    <ParticipantIcon name="upload" />
+                    <span>Tarik &amp; lepas file poster di sini, atau klik untuk memilih</span>
+                    <span className="submission-file-button">Pilih File</span>
+                    <small>JPG / JPEG / PNG · Maksimal 10 MB</small>
+                    <input
+                      name="poster"
+                      type="file"
+                      accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                      required={!work}
+                    />
+                  </label>
+                </div>
+                <button className="btn btn-primary btn-block submission-submit" type="submit">
+                  Kirim karya <ParticipantIcon name="arrow" />
+                </button>
+                <p className="submission-required-note">* Wajib diisi</p>
+              </ActionForm>
+            )}
+          </section>
         </section>
       );
     }

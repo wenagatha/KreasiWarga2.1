@@ -683,6 +683,84 @@
   .btn-block{width:100%;justify-content:center}
   .inline-form{display:inline}
 
+  /* Participant submission page */
+  .submission-page{min-height:100vh;background:#F7F9FB}
+  .submission-header{background:var(--white);border-bottom:1px solid #E5E8ED}
+  .submission-header-inner{width:min(1280px,calc(100% - 64px));min-height:74px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .submission-header-copy{display:grid;gap:3px}
+  .submission-header-copy .eyebrow{font-size:10px;letter-spacing:.07em}
+  .submission-breadcrumbs{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700}
+  .submission-breadcrumbs a{color:var(--navy-soft)}
+  .submission-breadcrumbs a:hover{color:var(--orange-deep)}
+  .submission-breadcrumbs>span:nth-child(2){color:#A4ABB5;font-size:17px}
+  .submission-header-copy>p{font-size:11px;color:var(--navy-soft)}
+  .submission-participant{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #E5E8ED;border-radius:999px;background:#FBFCFD;font-size:11px;color:var(--navy-soft);white-space:nowrap}
+  .submission-participant svg{width:15px;height:15px}
+  .submission-participant strong{color:var(--navy)}
+  .submission-main{width:min(1280px,calc(100% - 64px));margin:0 auto;padding:32px 0 48px}
+  .submission-layout{display:grid;grid-template-columns:minmax(290px,.8fr) minmax(0,1.65fr);align-items:stretch;gap:22px}
+  .submission-info-card,.submission-form-card{min-width:0;border:1px solid #E1E5EA;border-radius:13px;background:var(--white);box-shadow:0 6px 20px rgb(36 48 71 / 5%)}
+  .submission-info-card{display:flex;flex-direction:column;gap:16px;padding:16px}
+  .submission-cover{height:300px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:#F7F9FB}
+  .submission-cover img{width:min(100%,220px);height:286px;object-fit:contain;border-radius:8px;box-shadow:0 7px 18px rgb(36 48 71 / 12%)}
+  .submission-info{display:flex;flex-direction:column;gap:13px}
+  .submission-info-label{align-self:flex-start;padding:4px 9px;border-radius:999px;background:#FFF0E3;color:var(--orange-deep);font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  .submission-info h1{font-size:clamp(20px,2vw,25px);line-height:1.15}
+  .submission-description{display:grid;gap:4px;font-size:12px}
+  .submission-description p{color:var(--navy-soft);line-height:1.6}
+  .submission-period{display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;background:#F7F9FB;font-size:11px}
+  .submission-period-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid #E1E5EA;border-radius:8px;background:var(--white)}
+  .submission-period-icon svg{width:16px;height:16px}
+  .submission-period strong{display:block;margin-top:2px;color:var(--navy);font-size:11px}
+  .submission-rules{display:grid;gap:8px;font-size:11px}
+  .submission-rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .submission-rule-grid>div{display:grid;gap:3px;padding:9px;border:1px solid #E1E5EA;border-radius:8px;background:#FBFCFD;min-width:0}
+  .submission-rule-grid span{color:var(--navy-soft);font-size:10px}
+  .submission-rule-grid b{font-size:11px;overflow-wrap:anywhere}
+  .submission-form-card{padding:22px;border:1.5px solid var(--navy)}
+  .submission-form-heading{margin-bottom:16px}
+  .submission-form-heading h2{font-size:20px}
+  .submission-form-heading p{margin-top:5px;color:var(--navy-soft);font-size:12px}
+  .submission-form{display:grid;gap:14px}
+  .submission-form .f{display:grid;gap:6px;margin:0;font-size:11px;font-weight:700}
+  .submission-form .input{min-height:40px;padding:10px 12px;border:1px solid #D7DDE4;border-radius:8px;font-size:12px;font-weight:400}
+  .submission-form textarea.input{min-height:96px;resize:vertical}
+  .submission-file-field{display:grid;gap:6px}
+  .submission-file-label{font-size:11px;font-weight:700}
+  .submission-dropzone{position:relative;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;overflow:hidden;padding:14px;border:1.5px dashed #CDD4DE;border-radius:9px;background:#FBFCFD;text-align:center;font-size:11px;color:var(--navy-soft);cursor:pointer}
+  .submission-dropzone>svg{width:22px;height:22px;color:#8A94A3}
+  .submission-dropzone small{font-size:10px;color:#7B8491}
+  .submission-file-button{z-index:1;padding:6px 12px;border:1px solid #D7DDE4;border-radius:7px;background:var(--white);color:var(--navy);font-size:11px;font-weight:700}
+  .submission-dropzone:hover{border-color:var(--orange);background:#FFFCF7}
+  .submission-dropzone:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+  .submission-dropzone input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .submission-submit{min-height:42px;gap:8px}
+  .submission-submit svg{width:16px;height:16px}
+  .submission-required-note{margin-top:-8px;color:var(--navy-soft);font-size:10px}
+  .submission-locked{padding:14px;border:1px solid #C9D8F0;border-radius:9px;background:#F2F7FF;color:#315B91;font-size:13px;font-weight:600}
+  @media (max-width:900px){
+    .submission-layout{grid-template-columns:minmax(0,1fr)}
+    .submission-info-card{display:grid;grid-template-columns:minmax(160px,.8fr) minmax(0,1.2fr);align-items:center}
+    .submission-cover{height:260px}
+    .submission-cover img{height:246px}
+  }
+  @media (max-width:600px){
+    .submission-header-inner,.submission-main{width:calc(100% - 28px)}
+    .submission-header-inner{min-height:72px;gap:10px}
+    .submission-participant{padding:7px 9px;font-size:10px}
+    .submission-participant span{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+    .submission-main{padding:20px 0 32px}
+    .submission-layout{gap:14px}
+    .submission-info-card{grid-template-columns:1fr;padding:13px}
+    .submission-cover{height:230px}
+    .submission-cover img{height:218px}
+    .submission-info{gap:11px}
+    .submission-form-card{padding:17px}
+    .submission-form-heading h2{font-size:18px}
+    .submission-rule-grid{gap:6px}
+    .submission-rule-grid>div{padding:7px}
+  }
+
   /* Lomba form */
   .lomba-form-card{background:var(--white);border:2px solid var(--navy);border-radius:var(--r-md);overflow:hidden}
   .lomba-form-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:24px;padding:24px}

@@ -19,6 +19,22 @@ function fail(path: string, message: string): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
+function isConnectionReset(error: unknown): boolean {
+  return typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ECONNRESET";
+}
+
+function isDuplicateEmailError(error: unknown): boolean {
+  return typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505" &&
+    "constraint" in error &&
+    error.constraint === "users_email_unique";
+}
+
 async function notify(userId: number, message: string) {
   await query(
     `INSERT INTO notifikasi (user_id, pesan, dibaca, created_at, updated_at)
@@ -199,21 +215,40 @@ export async function submitAction(data: FormData): Promise<void> {
       fail("/daftar-akun", "Pilih RT yang aktif.");
     }
 
-    const [rt] = await query<{ id: number; nama: string }>(
-      "SELECT id, nama FROM rts WHERE id = $1 AND aktif = TRUE LIMIT 1",
-      [rtId],
-    );
+    let rt: { id: number; nama: string } | undefined;
+    try {
+      [rt] = await query<{ id: number; nama: string }>(
+        "SELECT id, nama FROM rts WHERE id = $1 AND aktif = TRUE LIMIT 1",
+        [rtId],
+      );
+    } catch (error) {
+      if (!isConnectionReset(error)) {
+        throw error;
+      }
+
+      console.error("Account registration failed because the database connection was reset.", error);
+      fail("/daftar-akun", "Koneksi database terputus. Silakan coba beberapa saat lagi.");
+    }
     if (!rt) {
       fail("/daftar-akun", "RT yang dipilih tidak tersedia.");
     }
     const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12));
-    const [user] = await query<{ id: number }>(
-      `INSERT INTO users
-         (name, email, password, role, rt_id, aktif, created_at, updated_at)
-       VALUES ($1, $2, $3, 'peserta', $4, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       RETURNING id`,
-      [name, email, passwordHash, rt.id],
-    );
+    let user: { id: number } | undefined;
+    try {
+      [user] = await query<{ id: number }>(
+        `INSERT INTO users
+           (name, email, password, role, rt_id, aktif, created_at, updated_at)
+         VALUES ($1, $2, $3, 'peserta', $4, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+         RETURNING id`,
+        [name, email, passwordHash, rt.id],
+      );
+    } catch (error) {
+      if (!isDuplicateEmailError(error)) {
+        throw error;
+      }
+
+      fail("/daftar-akun", "Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.");
+    }
     await recordActivity(user.id, "register", `Membuat akun peserta dari ${rt.nama}.`);
     await createSession(user.id);
     redirect("/beranda");

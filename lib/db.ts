@@ -44,6 +44,8 @@ function createPool(): Pool {
     options: `-c search_path=${schema} -c timezone=${timezone}`,
     max: 10,
     idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+    keepAlive: true,
   });
 }
 
@@ -57,8 +59,26 @@ export async function query<Row extends QueryResultRow = QueryResultRow>(
   text: string,
   values: unknown[] = [],
 ): Promise<Row[]> {
-  const result = await pool.query<Row>(text, values);
-  return result.rows;
+  try {
+    const result = await pool.query<Row>(text, values);
+    return result.rows;
+  } catch (error) {
+    const isConnectionReset =
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "ECONNRESET";
+    const isReadOnlySelect =
+      /^\s*SELECT\b/i.test(text) &&
+      !/\b(?:INTO|FOR\s+(?:UPDATE|NO\s+KEY\s+UPDATE|SHARE|KEY\s+SHARE))\b/i.test(text);
+
+    if (!isConnectionReset || !isReadOnlySelect) {
+      throw error;
+    }
+
+    const result = await pool.query<Row>(text, values);
+    return result.rows;
+  }
 }
 
 export async function transaction<T>(
