@@ -470,10 +470,10 @@ export async function submitAction(data: FormData): Promise<void> {
     await transaction(async (client) => {
       await client.query(
         `UPDATE karya
-            SET status = $2, catatan_panitia = $3,
-                is_kandidat = CASE WHEN $2 = 'diverifikasi' THEN is_kandidat ELSE FALSE END,
-                peringkat = CASE WHEN $2 = 'diverifikasi' THEN peringkat ELSE NULL END,
-                diumumkan_pada = CASE WHEN $2 = 'diverifikasi' THEN diumumkan_pada ELSE NULL END,
+            SET status = $2::varchar, catatan_panitia = $3,
+                is_kandidat = CASE WHEN $2::varchar = 'diverifikasi' THEN is_kandidat ELSE FALSE END,
+                peringkat = CASE WHEN $2::varchar = 'diverifikasi' THEN peringkat ELSE NULL END,
+                diumumkan_pada = CASE WHEN $2::varchar = 'diverifikasi' THEN diumumkan_pada ELSE NULL END,
                 updated_at = CURRENT_TIMESTAMP
           WHERE id = $1`,
         [workId, status, note],
