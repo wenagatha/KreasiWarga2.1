@@ -570,7 +570,6 @@ async function shell(
       { href: "/panitia/dashboard", label: "Dashboard", icon: "dashboard" as const },
       { href: "/panitia/lomba", label: "Kelola Lomba", icon: "trophy" as const },
       { href: "/panitia/karya", label: "Karya Peserta", icon: "folder" as const },
-      { href: "/panitia/ai-detector", label: "AI Detector", icon: "eye" as const },
       { href: "/panitia/kandidat", label: "Kandidat", icon: "star" as const },
       { href: "/panitia/pemenang", label: "Pemenang", icon: "trophy" as const },
       { href: "/panitia/pengumuman", label: "Pengumuman", icon: "megaphone" as const },
