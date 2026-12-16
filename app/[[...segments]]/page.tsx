@@ -52,6 +52,9 @@ type Competition = {
   cakupan: string;
   status: string;
   peserta?: number;
+  dibuat_oleh?: number | null;
+  pembuat_nama?: string | null;
+  rt_names?: string | null;
 };
 
 const fallbackCompetitions: Competition[] = [
@@ -127,9 +130,10 @@ function Pagination({
     return null;
   }
   return (
-    <nav className="kw-inline" aria-label="Navigasi halaman">
-      {page > 1 ? <Link className="kw-button secondary" href={linkFor(page - 1)}>Sebelumnya</Link> : null}
-      {hasNext ? <Link className="kw-button secondary" href={linkFor(page + 1)}>Berikutnya</Link> : null}
+    <nav className="pager" aria-label="Navigasi halaman">
+      {page > 1 ? <Link href={linkFor(page - 1)} aria-label="Halaman sebelumnya">‹</Link> : <span className="pg-off" aria-hidden="true">‹</span>}
+      <Link href={linkFor(page)} aria-current="page">{page}</Link>
+      {hasNext ? <Link href={linkFor(page + 1)} aria-label="Halaman berikutnya">›</Link> : <span className="pg-off" aria-hidden="true">›</span>}
     </nav>
   );
 }
@@ -174,7 +178,7 @@ function dateInstant(value: Date | string): Date {
 function ParticipantIcon({
   name,
 }: {
-  name: "flag" | "megaphone" | "user" | "folder" | "bell" | "upload" | "calendar" | "pin" | "users" | "logout" | "arrow";
+  name: "flag" | "megaphone" | "user" | "folder" | "bell" | "upload" | "calendar" | "pin" | "users" | "logout" | "arrow" | "dashboard" | "trophy" | "eye" | "star";
 }) {
   const paths: Record<typeof name, React.ReactNode> = {
     flag: <path d="M5 21V4m0 0h11l-2 4 2 4H5" />,
@@ -188,6 +192,10 @@ function ParticipantIcon({
     users: <><circle cx="9" cy="8" r="3.5" /><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5m0-15.5a3.5 3.5 0 010 7m2.5 3.3c2.1.6 3.5 2.3 3.5 5.2" /></>,
     logout: <><path d="M9 21H5a1 1 0 01-1-1V4a1 1 0 011-1h4m7 14 5-5-5-5m5 5H9" /></>,
     arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+    dashboard: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></>,
+    trophy: <><path d="M8 4h8v5a4 4 0 01-8 0V4Zm0 2H4v2a4 4 0 004 4m8-6h4v2a4 4 0 01-4 4m-4 1v4m-4 3h8m-7-3h6" /></>,
+    eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+    star: <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />,
   };
 
   return (
@@ -195,6 +203,41 @@ function ParticipantIcon({
       {paths[name]}
     </svg>
   );
+}
+
+function PageHeader({
+  eyebrow,
+  title,
+  text,
+  actions,
+}: {
+  eyebrow: string;
+  title: string;
+  text?: string;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="ph">
+      <div>
+        <span className="eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        {text ? <p>{text}</p> : null}
+      </div>
+      {actions ? <div>{actions}</div> : null}
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const [className, label] = status === "diverifikasi"
+    ? ["b-ok", "Diverifikasi"]
+    : status === "ditinjau"
+      ? ["b-review", "Ditinjau"]
+      : status === "ditolak"
+        ? ["b-revisi", "Ditolak"]
+        : ["b-draft", "Menunggu"];
+
+  return <span className={`badge ${className}`}>{label}</span>;
 }
 
 function dateTimeLocalValue(value: Date | string | null | undefined): string {
@@ -235,27 +278,29 @@ function competitionStatus(competition: Competition): {
   return { label: `Pendaftaran ditutup · ${dateLabel(closesAt)}`, opens: false };
 }
 
-function Flash({ params }: { params: SearchParams }) {
+function Flash({ params, inApp = false }: { params: SearchParams; inApp?: boolean }) {
   const error = value(params, "error");
   const success = value(params, "success");
-  if (error) {
-    return <p className="kw-alert" role="alert">{error}</p>;
+  if (!error && !success) {
+    return null;
   }
-  if (success) {
-    const messages: Record<string, string> = {
-      karya: "Karya berhasil dikirim.",
-      profil: "Profil berhasil diperbarui.",
-      password: "Kata sandi berhasil diperbarui.",
-      status: "Status karya berhasil diperbarui.",
-      kandidat: "Pilihan kandidat diperbarui.",
-      pemenang: "Pemenang berhasil dipilih.",
-      publikasi: "Pemenang berhasil dipublikasikan.",
-      pengumuman: "Pengumuman berhasil disimpan.",
-      hapus: "Pengumuman berhasil dihapus.",
-    };
-    return <p className="kw-alert success" role="status">{messages[success] ?? "Perubahan berhasil disimpan."}</p>;
-  }
-  return null;
+  const messages: Record<string, string> = {
+    karya: "Karya berhasil dikirim.",
+    profil: "Profil berhasil diperbarui.",
+    password: "Kata sandi berhasil diperbarui.",
+    status: "Status karya berhasil diperbarui.",
+    kandidat: "Pilihan kandidat diperbarui.",
+    pemenang: "Pemenang berhasil dipilih.",
+    publikasi: "Pemenang berhasil dipublikasikan.",
+    pengumuman: "Pengumuman berhasil disimpan.",
+    hapus: "Pengumuman berhasil dihapus.",
+  };
+  return (
+    <div className={`flash-stack${inApp ? " in-app" : ""}`}>
+      {success ? <div className="flash ok" role="status">{messages[success] ?? "Perubahan berhasil disimpan."}</div> : null}
+      {error ? <div className="flash err" role="alert">{error}</div> : null}
+    </div>
+  );
 }
 
 function FormField({
@@ -272,9 +317,9 @@ function FormField({
   defaultValue?: string;
 }) {
   return (
-    <label>
+    <label className="f">
       {label}
-      <input name={name} type={type} required={required} defaultValue={defaultValue} />
+      <input className="input" name={name} type={type} required={required} defaultValue={defaultValue} />
     </label>
   );
 }
@@ -291,9 +336,9 @@ function FormTextArea({
   defaultValue?: string;
 }) {
   return (
-    <label>
+    <label className="f">
       {label}
-      <textarea name={name} required={required} defaultValue={defaultValue} />
+      <textarea className="input" name={name} required={required} defaultValue={defaultValue} />
     </label>
   );
 }
@@ -495,7 +540,7 @@ function participantShell(
           </div>
         </header>
         <main className="main">
-          <Flash params={params} />
+          <Flash params={params} inApp />
           {children}
         </main>
       </div>
@@ -510,6 +555,7 @@ async function shell(
   isLanding = false,
   isAuth = false,
   participantRoute?: string,
+  currentRoute = "/",
 ) {
   if (isAuth) {
     return <main className="auth-page">{children}</main>;
@@ -517,6 +563,65 @@ async function shell(
 
   if (user?.role === "peserta" && participantRoute) {
     return participantShell(children, params, user, participantRoute);
+  }
+
+  if (user && hasPanitiaAccess(user) && currentRoute.startsWith("/panitia")) {
+    const navigation = [
+      { href: "/panitia/dashboard", label: "Dashboard", icon: "dashboard" as const },
+      { href: "/panitia/lomba", label: "Kelola Lomba", icon: "trophy" as const },
+      { href: "/panitia/karya", label: "Karya Peserta", icon: "folder" as const },
+      { href: "/panitia/ai-detector", label: "AI Detector", icon: "eye" as const },
+      { href: "/panitia/kandidat", label: "Kandidat", icon: "star" as const },
+      { href: "/panitia/pemenang", label: "Pemenang", icon: "trophy" as const },
+      { href: "/panitia/pengumuman", label: "Pengumuman", icon: "megaphone" as const },
+      { href: "/panitia/notifikasi", label: "Notifikasi", icon: "bell" as const },
+      { href: "/panitia/riwayat", label: "Riwayat", icon: "folder" as const },
+      { href: "/panitia/profil", label: "Profil", icon: "user" as const },
+      ...(user.role === "rw"
+        ? [{ href: "/panitia/kelola-panitia", label: "Kelola Panitia", icon: "users" as const }]
+        : []),
+    ];
+
+    return (
+      <div className="app">
+        <aside className="side admin" aria-label={`Menu ${user.role === "rw" ? "pengurus RW" : "panitia"}`}>
+          <Link className="logo" href="/" aria-label="KreasiWarga beranda">
+            <span className="logo-mark" aria-hidden="true">✎</span>
+            <span>Kreasi<b>Warga</b></span>
+          </Link>
+          <nav>
+            <p className="grp">{user.role === "rw" ? "Pengurus RW" : "Panitia"}</p>
+            <ul>
+              {navigation.map((item) => {
+                const active = item.href === "/panitia/dashboard"
+                  ? currentRoute === item.href
+                  : currentRoute === item.href || currentRoute.startsWith(`${item.href}/`);
+                return (
+                  <li key={item.href}>
+                    <Link href={item.href} aria-current={active ? "page" : undefined}>
+                      <ParticipantIcon name={item.icon} />{item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="side-foot">
+            <ActionForm intent="logout">
+              <button type="submit" className="btn btn-danger side-foot-btn">
+                Keluar <ParticipantIcon name="logout" />
+              </button>
+            </ActionForm>
+          </div>
+        </aside>
+        <div style={{ minWidth: 0 }}>
+          <main className="main">
+            <Flash params={params} inApp />
+            {children}
+          </main>
+        </div>
+      </div>
+    );
   }
 
   if (isLanding) {
@@ -1380,6 +1485,10 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
   }
 
   if (segments[0] === "panitia") {
+    if (route === "/panitia") {
+      redirect("/panitia/dashboard");
+    }
+
     const staff = await requireUser("panitia", route);
     if (route === "/panitia/dashboard" || route === "/panitia/karya") {
       const page = currentPage(params);
@@ -1395,105 +1504,196 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
           LIMIT $3 OFFSET $4`,
         [status, search, pageSize + 1, (page - 1) * pageSize],
       );
-      const [[counts], dailyUploads, recentHistory] = await Promise.all([
-        query<{
-          participants: number;
-          works: number;
-          candidates: number;
-          winners: number;
-          ai: number;
-          menunggu: number;
-          ditinjau: number;
-          diverifikasi: number;
-          ditolak: number;
-        }>(
-          `SELECT (SELECT COUNT(*)::int FROM users WHERE role = 'peserta') AS participants,
-                  (SELECT COUNT(*)::int FROM karya) AS works,
-                  (SELECT COUNT(*)::int FROM karya WHERE is_kandidat = TRUE) AS candidates,
-                  (SELECT COUNT(*)::int FROM karya WHERE peringkat IS NOT NULL) AS winners,
-                  (SELECT COUNT(*)::int FROM karya WHERE perlu_cek_ai = TRUE) AS ai,
-                  (SELECT COUNT(*)::int FROM karya WHERE status = 'menunggu') AS menunggu,
-                  (SELECT COUNT(*)::int FROM karya WHERE status = 'ditinjau') AS ditinjau,
-                  (SELECT COUNT(*)::int FROM karya WHERE status = 'diverifikasi') AS diverifikasi,
-                  (SELECT COUNT(*)::int FROM karya WHERE status = 'ditolak') AS ditolak`,
-        ),
-        query<{ day: string; count: number }>(
-          `WITH days AS (
-             SELECT generate_series(CURRENT_DATE - 13, CURRENT_DATE, INTERVAL '1 day')::date AS day
-           ), uploads AS (
-             SELECT created_at::date AS day, COUNT(*)::int AS count
-               FROM karya
-              WHERE created_at >= CURRENT_DATE - 13
-              GROUP BY created_at::date
-           )
-           SELECT TO_CHAR(days.day, 'YYYY-MM-DD') AS day, COALESCE(uploads.count, 0)::int AS count
-             FROM days LEFT JOIN uploads ON uploads.day = days.day
-            ORDER BY days.day`,
-        ),
-        query<{ id: number; name: string; aksi: string; keterangan: string; created_at: Date }>(
-          `SELECT r.id, u.name, r.aksi, r.keterangan, r.created_at
-             FROM riwayat r JOIN users u ON u.id = r.user_id
-            ORDER BY r.created_at DESC LIMIT 8`,
-        ),
-      ]);
-      const statusEntries = [
-        ["menunggu", "Belum ditinjau", counts?.menunggu ?? 0],
-        ["ditinjau", "Sedang ditinjau", counts?.ditinjau ?? 0],
-        ["diverifikasi", "Lolos", counts?.diverifikasi ?? 0],
-        ["ditolak", "Tidak lolos", counts?.ditolak ?? 0],
-      ] as const;
-      const summaryEntries = [
-        ["Total peserta", counts?.participants ?? 0],
-        ["Karya masuk", counts?.works ?? 0],
-        ["Kandidat", counts?.candidates ?? 0],
-        ["Pemenang", counts?.winners ?? 0],
-        ["Perlu pemeriksaan AI", counts?.ai ?? 0],
-      ] as const;
-      const maxDailyUploads = Math.max(1, ...dailyUploads.map((day) => day.count));
-      const chartPoints = dailyUploads.map((day, index) => {
-        const x = dailyUploads.length === 1 ? 320 : index * 640 / (dailyUploads.length - 1);
-        const y = 150 - day.count / maxDailyUploads * 150;
-        return `${x.toFixed(2)},${y.toFixed(2)}`;
-      }).join(" ");
-      return (
-        <section className="kw-stack">
-          <h1>Dashboard panitia</h1>
-          {staff.role === "rw" ? <p>Pengurus RW · <Link href="/panitia/kelola-panitia">Kelola panitia</Link></p> : null}
-          <div className="kw-grid">{summaryEntries.map(([label, count]) => <div className="kw-card" key={label}><strong>{count.toLocaleString("id-ID")}</strong><p>{label}</p></div>)}</div>
-          <div className="kw-grid">
-            {statusEntries.map(([status, label, count]) => (
-              <article className="kw-card" key={status}>
-                <p>{label}</p>
-                <strong>{count.toLocaleString("id-ID")}</strong>
+      if (route === "/panitia/dashboard") {
+        const [[counts], dailyUploads] = await Promise.all([
+          query<{
+            participants: number;
+            works: number;
+            menunggu: number;
+            ditinjau: number;
+            diverifikasi: number;
+            ditolak: number;
+          }>(
+            `SELECT (SELECT COUNT(*)::int FROM users WHERE role = 'peserta') AS participants,
+                    (SELECT COUNT(*)::int FROM karya) AS works,
+                    (SELECT COUNT(*)::int FROM karya WHERE status = 'menunggu') AS menunggu,
+                    (SELECT COUNT(*)::int FROM karya WHERE status = 'ditinjau') AS ditinjau,
+                    (SELECT COUNT(*)::int FROM karya WHERE status = 'diverifikasi') AS diverifikasi,
+                    (SELECT COUNT(*)::int FROM karya WHERE status = 'ditolak') AS ditolak`,
+          ),
+          query<{ day: string; count: number }>(
+            `WITH days AS (
+               SELECT generate_series(CURRENT_DATE - 13, CURRENT_DATE, INTERVAL '1 day')::date AS day
+             ), uploads AS (
+               SELECT created_at::date AS day, COUNT(*)::int AS count
+                 FROM karya
+                WHERE created_at >= CURRENT_DATE - 13
+                GROUP BY created_at::date
+             )
+             SELECT TO_CHAR(days.day, 'YYYY-MM-DD') AS day, COALESCE(uploads.count, 0)::int AS count
+               FROM days LEFT JOIN uploads ON uploads.day = days.day
+              ORDER BY days.day`,
+          ),
+        ]);
+        const statuses = [
+          ["menunggu", "Belum Ditinjau", counts?.menunggu ?? 0, "#FACC15"],
+          ["ditinjau", "Sedang Ditinjau", counts?.ditinjau ?? 0, "#4F8FEF"],
+          ["diverifikasi", "Lolos", counts?.diverifikasi ?? 0, "#65A66B"],
+          ["ditolak", "Tidak Lolos", counts?.ditolak ?? 0, "#F97316"],
+        ] as const;
+        const totalWorks = counts?.works ?? 0;
+        const reviewedCount = (counts?.diverifikasi ?? 0) + (counts?.ditolak ?? 0);
+        const donutTotal = Math.max(1, statuses.reduce((total, [, , count]) => total + count, 0));
+        let donutStart = 0;
+        const donutSegments = statuses.map(([, , count, color]) => {
+          const end = donutStart + count / donutTotal * 100;
+          const segment = `${color} ${donutStart}% ${end}%`;
+          donutStart = end;
+          return segment;
+        }).join(",");
+        const maxDailyUploads = Math.max(1, ...dailyUploads.map((day) => day.count));
+        const chartPoints = dailyUploads.map((day, index) => {
+          const x = dailyUploads.length === 1 ? 320 : index * 640 / (dailyUploads.length - 1);
+          const y = 150 - day.count / maxDailyUploads * 150;
+          return `${x.toFixed(2)},${y.toFixed(2)}`;
+        }).join(" ");
+        const dashboardLink = (nextStatus: string) => {
+          const searchParams = new URLSearchParams();
+          if (nextStatus) searchParams.set("status", nextStatus);
+          if (search) searchParams.set("q", search);
+          const queryString = searchParams.toString();
+          return queryString ? `/panitia/dashboard?${queryString}` : "/panitia/dashboard";
+        };
+
+        return (
+          <>
+            <PageHeader
+              eyebrow={staff.role === "rw" ? "Pengurus RW" : "Panitia"}
+              title="Monitoring & Tinjauan Karya"
+              text="Pantau statistik unggahan dan evaluasi karya peserta kompetisi."
+            />
+            <section className="monitor-stats">
+              <article className="monitor-stat">
+                <span>Total Peserta</span><strong>{(counts?.participants ?? 0).toLocaleString("id-ID")}</strong><small>{totalWorks.toLocaleString("id-ID")} karya masuk</small>
               </article>
-            ))}
-          </div>
-          <section className="kw-card kw-stack">
-            <div className="kw-inline"><h2>Tren unggahan karya harian</h2><span className="kw-muted">14 hari terakhir</span></div>
-            <svg className="kw-upload-chart" viewBox="0 0 640 150" preserveAspectRatio="none" role="img" aria-label="Grafik tren unggahan karya 14 hari terakhir">
-              <polyline points={chartPoints} fill="none" stroke="#ea580c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <div className="kw-chart-labels">
-              {dailyUploads.map((day) => (
-                <span key={day.day}>{new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(dateInstant(`${day.day}T12:00:00`))}</span>
-              ))}
+              <article className="monitor-stat">
+                <span>Karya Masuk</span><strong>{totalWorks.toLocaleString("id-ID")}</strong><small>Semua status karya</small>
+              </article>
+              <article className="monitor-stat monitor-stat-warning">
+                <span>Perlu Ditinjau</span><strong>{(counts?.menunggu ?? 0).toLocaleString("id-ID")}</strong><small>Karya menunggu tinjauan</small>
+              </article>
+              <article className="monitor-stat monitor-stat-success">
+                <span>Sudah Ditinjau</span><strong>{reviewedCount.toLocaleString("id-ID")}</strong><small>Karya selesai ditinjau</small>
+              </article>
+            </section>
+            <section className="monitor-grid">
+              <article className="panel monitor-chart">
+                <div className="panel-h"><h2>Tren Unggahan Karya Harian</h2><small>14 hari terakhir</small></div>
+                <div className="panel-b">
+                  <svg viewBox="0 0 640 150" role="img" aria-label="Grafik tren unggahan karya 14 hari terakhir">
+                    <defs>
+                      <linearGradient id="uploadArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#F97316" stopOpacity=".32" />
+                        <stop offset="100%" stopColor="#F97316" stopOpacity=".03" />
+                      </linearGradient>
+                    </defs>
+                    <polygon points={`0,150 ${chartPoints} 640,150`} fill="url(#uploadArea)" />
+                    <polyline points={chartPoints} fill="none" stroke="#EA580C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <div className="monitor-chart-labels">
+                    {dailyUploads.map((day) => (
+                      <span key={day.day}>{new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" }).format(dateInstant(`${day.day}T12:00:00`))}</span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+              <article className="panel monitor-status">
+                <div className="panel-h"><h2>Status Penilaian Karya</h2></div>
+                <div className="panel-b">
+                  <div className="monitor-donut" style={{ background: `conic-gradient(${donutSegments})` }}>
+                    <span><strong>{totalWorks.toLocaleString("id-ID")}</strong>Karya</span>
+                  </div>
+                  <div className="monitor-legend">
+                    {statuses.map(([status, label, count]) => (
+                      <span key={status}><i className={`status-${status}`} />{label}<b>{count.toLocaleString("id-ID")}</b></span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            </section>
+            <section className="panel monitor-table">
+              <div className="panel-h">
+                <div><h2>Daftar Karya Terbaru untuk Ditinjau</h2><small>{totalWorks.toLocaleString("id-ID")} karya ditemukan</small></div>
+                <Link href="/panitia/karya">Lihat semua</Link>
+              </div>
+              <form method="get" action="/panitia/dashboard" className="monitor-filter">
+                <input className="input" type="search" name="q" value={search} placeholder="Cari nama peserta atau karya" />
+                {status ? <input type="hidden" name="status" value={status} /> : null}
+                <div className="monitor-tabs">
+                  <Link href={dashboardLink("")} className={!status ? "is-active" : undefined}>Semua ({totalWorks})</Link>
+                  {statuses.map(([statusValue, label, count]) => (
+                    <Link key={statusValue} href={dashboardLink(statusValue)} className={status === statusValue ? "is-active" : undefined}>
+                      {label} ({count})
+                    </Link>
+                  ))}
+                </div>
+                <button type="submit" className="btn btn-secondary btn-sm">Cari</button>
+              </form>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Karya</th><th>Peserta</th><th>Unggah</th><th>Status</th><th>Aksi</th></tr></thead>
+                  <tbody>
+                    {works.slice(0, pageSize).map((work) => (
+                      <tr key={work.id}>
+                        <td><div className="monitor-work"><img src={`/karya/${work.id}/poster`} width="48" height="48" alt={`Poster ${work.judul}`} loading="lazy" /><span><b>{work.judul}</b><small>{work.nama_peserta}</small></span></div></td>
+                        <td>{work.participant_name}</td>
+                        <td>{new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(dateInstant(work.created_at))}</td>
+                        <td><StatusBadge status={work.status} /></td>
+                        <td><Link className="btn btn-secondary btn-sm" href={`/panitia/karya/${work.id}`}>Tinjau karya</Link></td>
+                      </tr>
+                    ))}
+                    {!works.length ? <tr><td colSpan={5}>Tidak ada karya yang sesuai.</td></tr> : null}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination path={route} page={page} hasNext={works.length > pageSize} filters={{ ...(status ? { status } : {}), ...(search ? { q: search } : {}) }} />
+            </section>
+          </>
+        );
+      }
+
+      return (
+        <>
+          <PageHeader eyebrow="Panitia" title="Karya peserta" text="Filter dan tinjau karya." />
+          <form method="get" action="/panitia/karya" className="filter-bar">
+            <label className="grow"><span className="sr-only">Cari nama atau judul</span><input className="input" type="search" name="q" value={search} placeholder="Cari nama atau judul" /></label>
+            <div>
+              <label className="f" htmlFor="work-status">Status</label>
+              <select id="work-status" className="input" name="status" value={status}>
+                <option value="">Semua status</option>
+                {["menunggu", "ditinjau", "diverifikasi", "ditolak"].map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </div>
+            <button className="btn btn-primary btn-sm" type="submit">Terapkan</button>
+          </form>
+          <section className="panel">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Peserta</th><th>Judul</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  {works.slice(0, pageSize).map((work) => (
+                    <tr key={work.id}>
+                      <td>{work.nama_peserta}</td><td>{work.judul}</td><td><StatusBadge status={work.status} /></td>
+                      <td><Link className="btn btn-secondary btn-sm" href={`/panitia/karya/${work.id}`}>Tinjau</Link></td>
+                    </tr>
+                  ))}
+                  {!works.length ? <tr><td colSpan={4}>Tidak ada karya.</td></tr> : null}
+                </tbody>
+              </table>
             </div>
           </section>
-          <section className="kw-card kw-stack">
-            <h2>Aktivitas terbaru</h2>
-            {recentHistory.length ? recentHistory.map((item) => (
-              <p key={item.id}><strong>{item.name}</strong> · {item.aksi}: {item.keterangan} <small>{dateLabel(item.created_at)}</small></p>
-            )) : <p className="kw-muted">Belum ada aktivitas.</p>}
-          </section>
-          <form className="kw-inline" method="get">
-            <input name="q" placeholder="Cari karya atau peserta" defaultValue={search} />
-            <select name="status" defaultValue={status}><option value="">Semua status</option>{["menunggu", "ditinjau", "diverifikasi", "ditolak"].map((item) => <option key={item}>{item}</option>)}</select>
-            <button className="kw-button" type="submit">Filter</button>
-          </form>
-          {works.slice(0, pageSize).map((work) => <article className="kw-card" key={work.id}><div className="kw-inline"><h3>{work.judul}</h3><span>{work.status}</span></div><p>{work.participant_name} · {work.participant_email}</p><p>{work.nama_peserta}</p><Link href={`/panitia/karya/${work.id}`}>Tinjau karya</Link></article>)}
           <Pagination path={route} page={page} hasNext={works.length > pageSize} filters={{ ...(status ? { status } : {}), ...(search ? { q: search } : {}) }} />
-          <div className="kw-inline">{["/panitia/ai-detector", "/panitia/kandidat", "/panitia/pemenang", "/panitia/pengumuman", "/panitia/lomba", "/panitia/notifikasi", "/panitia/riwayat", "/panitia/profil"].map((item) => <Link key={item} href={item}>{item.split("/").pop()}</Link>)}</div>
-        </section>
+        </>
       );
     }
 
@@ -1511,17 +1711,44 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         await recordActivity(staff.id, "ubah_status", `Mengubah status karya ${work.judul} menjadi ditinjau.`);
       }
       return (
-        <section className="kw-card kw-stack">
-          <h1>{work.judul}</h1><p>{work.participant_name} · {work.participant_email}</p>
-          <img className="kw-poster" src={`/karya/${work.id}/poster`} alt={`Poster ${work.judul}`} />
-          <p>{work.deskripsi}</p>
-          <ActionForm intent="work-status" returnTo={route}>
-            <input type="hidden" name="work_id" value={work.id} />
-            <label>Status<select name="status" defaultValue={work.status}>{["menunggu", "ditinjau", "diverifikasi", "ditolak"].map((item) => <option key={item}>{item}</option>)}</select></label>
-            <FormField label="Catatan panitia" name="catatan_panitia" defaultValue={work.catatan_panitia ?? ""} />
-            <button className="kw-button" type="submit">Simpan status</button>
-          </ActionForm>
-        </section>
+        <>
+          <PageHeader eyebrow="Panitia" title={work.judul} text={work.nama_peserta} />
+          <section className="karya-review">
+            <div className="karya-review-poster">
+              <img src={`/karya/${work.id}/poster`} width="768" height="1024" alt={`Poster ${work.judul}`} loading="lazy" />
+            </div>
+            <div className="karya-review-info">
+              <section className="panel">
+                <div className="panel-b">
+                  <div className="karya-review-heading"><span className="eyebrow">Detail karya</span><StatusBadge status={work.status} /></div>
+                  <h2>{work.judul}</h2>
+                  <p>{work.deskripsi}</p>
+                </div>
+              </section>
+              <section className="panel">
+                <div className="panel-b">
+                  <h3>Hasil Deteksi AI</h3>
+                  <p>Status Deteksi: <strong>{work.ai_status || "menunggu"}</strong></p>
+                  <p>AI Confidence: <strong>{work.ai_status === "selesai" && work.ai_skor !== null ? `${(work.ai_skor * 100).toFixed(2)}%` : "Belum tersedia"}</strong></p>
+                </div>
+              </section>
+              <section className="panel">
+                <div className="panel-b">
+                  <ActionForm intent="work-status" returnTo={route} className="form-stack">
+                    <input type="hidden" name="work_id" value={work.id} />
+                    <label className="f">Status
+                      <select className="input" name="status" defaultValue={work.status}>
+                        {["menunggu", "ditinjau", "diverifikasi", "ditolak"].map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </label>
+                    <FormTextArea label="Catatan panitia" name="catatan_panitia" defaultValue={work.catatan_panitia ?? ""} />
+                    <button className="btn btn-primary" type="submit">Simpan status</button>
+                  </ActionForm>
+                </div>
+              </section>
+            </div>
+          </section>
+        </>
       );
     }
 
@@ -1533,7 +1760,34 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
           ORDER BY k.ai_skor DESC NULLS LAST, k.created_at DESC LIMIT 13 OFFSET $1`,
         [(page - 1) * 12],
       );
-      return <section className="kw-stack"><h1>AI Detector</h1>{works.slice(0, 12).map((work) => <article className="kw-card" key={work.id}><h3>{work.judul} · {work.participant_name}</h3><p>Status: {work.ai_status} · Skor: {work.ai_skor ?? "belum tersedia"} · Perlu ditinjau: {work.perlu_cek_ai ? "Ya" : "Tidak"}</p><div className="kw-inline"><Link href={`/panitia/karya/${work.id}`}>Tinjau karya</Link>{work.perlu_cek_ai && ["gagal", "dilewati"].includes(work.ai_status) ? <ActionForm intent="detector-retry"><input type="hidden" name="work_id" value={work.id} /><button className="kw-button secondary" type="submit">Periksa ulang</button></ActionForm> : null}</div></article>)}<Pagination path={route} page={page} hasNext={works.length > 12} /></section>;
+      return (
+        <>
+          <PageHeader eyebrow="Panitia" title="AI Detector" text="Urutan berdasarkan skor tertinggi." />
+          <section className="panel">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Karya</th><th>Status</th><th>Skor</th><th>Perlu cek</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  {works.slice(0, 12).map((work) => (
+                    <tr key={work.id}>
+                      <td><Link href={`/panitia/karya/${work.id}`}>{work.judul}</Link><small>{work.participant_name}</small></td>
+                      <td>{work.ai_status}</td><td>{work.ai_skor ?? "—"}</td><td>{work.perlu_cek_ai ? "Ya" : "Tidak"}</td>
+                      <td>{work.perlu_cek_ai && ["gagal", "dilewati"].includes(work.ai_status) ? (
+                        <ActionForm intent="detector-retry">
+                          <input type="hidden" name="work_id" value={work.id} />
+                          <button className="btn btn-primary btn-sm" type="submit">Cek ulang</button>
+                        </ActionForm>
+                      ) : null}</td>
+                    </tr>
+                  ))}
+                  {!works.length ? <tr><td colSpan={5}>Belum ada karya.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <Pagination path={route} page={page} hasNext={works.length > 12} />
+        </>
+      );
     }
 
     if (route === "/panitia/kandidat") {
@@ -1544,7 +1798,33 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
           WHERE k.status = 'diverifikasi' ORDER BY k.created_at DESC LIMIT 13 OFFSET $1`,
         [(page - 1) * 12],
       );
-      return <section className="kw-stack"><h1>Kandidat pemenang</h1>{candidates.slice(0, 12).map((work) => <article className="kw-card kw-inline" key={work.id}><span>{work.judul} · {work.participant_name}</span><span>{work.is_kandidat ? "Kandidat" : ""}</span><ActionForm intent="candidate-toggle"><input type="hidden" name="work_id" value={work.id} /><button className="kw-button secondary" type="submit">{work.is_kandidat ? "Lepas kandidat" : "Pilih kandidat"}</button></ActionForm></article>)}<Pagination path={route} page={page} hasNext={candidates.length > 12} /></section>;
+      return (
+        <>
+          <PageHeader eyebrow="Panitia" title="Kandidat" text="Pilih karya yang akan dipertimbangkan sebagai pemenang." />
+          <section className="panel">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Karya</th><th>Peserta</th><th>Kandidat</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  {candidates.slice(0, 12).map((work) => (
+                    <tr key={work.id}>
+                      <td>{work.judul}</td><td>{work.participant_name}</td><td>{work.is_kandidat ? "Ya" : "Tidak"}</td>
+                      <td>
+                        <ActionForm intent="candidate-toggle">
+                          <input type="hidden" name="work_id" value={work.id} />
+                          <button className="btn btn-secondary btn-sm" type="submit">{work.is_kandidat ? "Lepas" : "Pilih"}</button>
+                        </ActionForm>
+                      </td>
+                    </tr>
+                  ))}
+                  {!candidates.length ? <tr><td colSpan={4}>Belum ada karya diverifikasi.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <Pagination path={route} page={page} hasNext={candidates.length > 12} />
+        </>
+      );
     }
 
     if (route === "/panitia/pemenang") {
@@ -1560,15 +1840,31 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
           WHERE k.peringkat IS NOT NULL ORDER BY k.peringkat`,
       );
       return (
-        <section className="kw-stack">
-          <h1>Pilih pemenang</h1>
-          {winners.map((winner) => <p className="kw-card" key={winner.id}>Peringkat {winner.peringkat}: {winner.judul} — {winner.participant_name}</p>)}
-          <ActionForm intent="winners-save">
-            {[1, 2, 3].map((rank) => <label key={rank}>Peringkat {rank}<select name="peringkat" required defaultValue=""><option value="" disabled>Pilih karya</option>{candidates.map((work) => <option value={work.id} key={work.id}>{work.judul} — {work.participant_name}</option>)}</select></label>)}
-            <button className="kw-button" type="submit">Simpan pilihan</button>
-          </ActionForm>
-          <ActionForm intent="winners-publish"><button className="kw-button" type="submit">Publikasikan pemenang</button></ActionForm>
-        </section>
+        <>
+          <PageHeader eyebrow="Panitia" title="Pemenang" text="Pilih tepat tiga kandidat." />
+          <section className="panel">
+            <div className="panel-b">
+              <ActionForm intent="winners-save" className="form-stack">
+                {[1, 2, 3].map((rank) => (
+                  <label className="f" key={rank} htmlFor={`winner-rank-${rank}`}>Peringkat {rank}
+                    <select className="input" id={`winner-rank-${rank}`} name="peringkat" required defaultValue="">
+                      <option value="" disabled>Pilih kandidat</option>
+                      {candidates.map((work) => <option value={work.id} key={work.id}>{work.judul} — {work.participant_name}</option>)}
+                    </select>
+                  </label>
+                ))}
+                <button className="btn btn-primary" type="submit">Simpan pemenang</button>
+              </ActionForm>
+            </div>
+          </section>
+          <section className="panel">
+            <div className="panel-h"><h2>Pemenang saat ini</h2></div>
+            <div className="panel-b">
+              {winners.length ? winners.map((winner) => <p key={winner.id}>Peringkat {winner.peringkat} — {winner.judul}{winner.diumumkan_pada ? " (dipublikasikan)" : ""}</p>) : <p>Belum dipilih.</p>}
+              {winners.length === 3 ? <ActionForm intent="winners-publish"><button className="btn btn-primary" type="submit">Publikasikan pemenang</button></ActionForm> : null}
+            </div>
+          </section>
+        </>
       );
     }
 
@@ -1579,19 +1875,49 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         [(page - 1) * 10],
       );
       return (
-        <section className="kw-stack">
-          <h1>Kelola pengumuman</h1>
-          <ActionForm intent="announcement-save" returnTo={route}>
-            <FormField label="Judul" name="judul" required />
-            <FormTextArea label="Isi" name="isi" required />
-            <label>Kategori<select name="kategori"><option value="umum">Umum</option><option value="jadwal">Jadwal</option><option value="hasil">Hasil lomba</option></select></label>
-            <label><span>Publikasikan</span><input name="dipublikasi" type="checkbox" defaultChecked /></label>
-            <label><span>Sematkan</span><input name="disematkan" type="checkbox" /></label>
-            <button className="kw-button" type="submit">Simpan pengumuman</button>
-          </ActionForm>
-          {announcements.slice(0, 10).map((item) => <article className="kw-card kw-stack" key={item.id}><h3>{item.judul}</h3><ActionForm intent="announcement-save" returnTo={route}><input type="hidden" name="announcement_id" value={item.id} /><FormField label="Judul" name="judul" required defaultValue={item.judul} /><FormTextArea label="Isi" name="isi" required defaultValue={item.isi} /><label>Kategori<select name="kategori" defaultValue={item.kategori}><option value="umum">Umum</option><option value="jadwal">Jadwal</option><option value="hasil">Hasil lomba</option></select></label><label><span>Publikasikan</span><input name="dipublikasi" type="checkbox" defaultChecked={item.dipublikasi} /></label><label><span>Sematkan</span><input name="disematkan" type="checkbox" defaultChecked={item.disematkan} /></label><button className="kw-button secondary" type="submit">Perbarui</button></ActionForm><ActionForm intent="announcement-delete" returnTo={route}><input type="hidden" name="announcement_id" value={item.id} /><button className="kw-button secondary" type="submit">Hapus</button></ActionForm></article>)}
+        <>
+          <PageHeader eyebrow="Panitia" title="Pengumuman" text="Kelola pengumuman publik." />
+          <section className="panel">
+            <div className="panel-b">
+              <ActionForm intent="announcement-save" returnTo={route} className="form-stack">
+                <FormField label="Judul" name="judul" required />
+                <FormTextArea label="Isi" name="isi" required />
+                <label className="f">Kategori
+                  <select className="input" name="kategori"><option value="umum">Umum</option><option value="jadwal">Jadwal</option><option value="hasil">Hasil lomba</option></select>
+                </label>
+                <label className="f"><span><input name="dipublikasi" type="checkbox" defaultChecked /> Publikasikan</span></label>
+                <label className="f"><span><input name="disematkan" type="checkbox" /> Sematkan</span></label>
+                <button className="btn btn-primary" type="submit">Tambah pengumuman</button>
+              </ActionForm>
+            </div>
+          </section>
+          <section className="panel">
+            <div className="panel-b">
+              {announcements.slice(0, 10).length ? announcements.slice(0, 10).map((item) => (
+                <article key={item.id}>
+                  <h3>{item.judul}</h3>
+                  <p>{item.isi}</p>
+                  <ActionForm intent="announcement-save" returnTo={route} className="form-stack">
+                    <input type="hidden" name="announcement_id" value={item.id} />
+                    <FormField label="Judul" name="judul" required defaultValue={item.judul} />
+                    <FormTextArea label="Isi" name="isi" required defaultValue={item.isi} />
+                    <label className="f">Kategori
+                      <select className="input" name="kategori" defaultValue={item.kategori}><option value="umum">Umum</option><option value="jadwal">Jadwal</option><option value="hasil">Hasil lomba</option></select>
+                    </label>
+                    <label className="f"><span><input name="dipublikasi" type="checkbox" defaultChecked={item.dipublikasi} /> Publikasikan</span></label>
+                    <label className="f"><span><input name="disematkan" type="checkbox" defaultChecked={item.disematkan} /> Sematkan</span></label>
+                    <button className="btn btn-secondary btn-sm" type="submit">Perbarui</button>
+                  </ActionForm>
+                  <ActionForm intent="announcement-delete" returnTo={route}>
+                    <input type="hidden" name="announcement_id" value={item.id} />
+                    <button className="btn btn-secondary btn-sm" type="submit">Hapus</button>
+                  </ActionForm>
+                </article>
+              )) : <p>Belum ada pengumuman.</p>}
+            </div>
+          </section>
           <Pagination path={route} page={page} hasNext={announcements.length > 10} />
-        </section>
+        </>
       );
     }
 
@@ -1599,58 +1925,232 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
       const page = currentPage(params);
       const table = route.endsWith("notifikasi") ? "notifikasi" : "riwayat";
       const rows = table === "notifikasi"
-        ? await query<{ id: number; user_id: number; pesan: string; created_at: Date; name: string }>(
-            `SELECT n.id, n.user_id, n.pesan, n.created_at, u.name
+        ? await query<{ id: number; user_id: number; pesan: string; created_at: Date; name: string; total_count: number }>(
+            `SELECT n.id, n.user_id, n.pesan, n.created_at, u.name, COUNT(*) OVER()::int AS total_count
                FROM notifikasi n JOIN users u ON u.id = n.user_id
                ORDER BY n.created_at DESC LIMIT 13 OFFSET $1`,
             [(page - 1) * 12],
           )
-        : await query<{ id: number; user_id: number; aksi: string; keterangan: string; created_at: Date; name: string }>(
-            `SELECT r.id, r.user_id, r.aksi, r.keterangan, r.created_at, u.name
+        : await query<{ id: number; user_id: number; aksi: string; keterangan: string; created_at: Date; name: string; total_count: number }>(
+            `SELECT r.id, r.user_id, r.aksi, r.keterangan, r.created_at, u.name, COUNT(*) OVER()::int AS total_count
                FROM riwayat r JOIN users u ON u.id = r.user_id
               ORDER BY r.created_at DESC LIMIT 13 OFFSET $1`,
             [(page - 1) * 12],
           );
-      return <section className="kw-stack"><h1>{table === "notifikasi" ? "Notifikasi" : "Riwayat aktivitas"}</h1>{rows.slice(0, 12).map((row) => <article className="kw-card" key={row.id}><strong>{row.name}</strong><p>{"pesan" in row ? row.pesan : `${row.aksi}: ${row.keterangan}`}</p><small>{dateLabel(row.created_at)}</small></article>)}<Pagination path={route} page={page} hasNext={rows.length > 12} /></section>;
+      const totalCount = rows[0]?.total_count ?? 0;
+      if (table === "notifikasi") {
+        return (
+          <>
+            <PageHeader eyebrow="Panitia" title="Notifikasi" text="Pantau pembaruan aktivitas dan status karya seluruh peserta." />
+            <section className="notification-page">
+              <div className="notification-page-heading">
+                <div><h2>Aktivitas Terbaru</h2><p>Informasi terbaru dari aktivitas peserta.</p></div>
+                <span className="notification-total">{totalCount.toLocaleString("id-ID")} notifikasi</span>
+              </div>
+              <div className="notification-feed">
+                {rows.slice(0, 12).map((row) => "pesan" in row ? (
+                  <article className="notification-card" key={row.id}>
+                    <div className="notification-icon"><ParticipantIcon name="bell" /></div>
+                    <div className="notification-content">
+                      <div className="notification-card-top"><strong>{row.name || "Peserta tidak diketahui"}</strong><time>{relativeDateLabel(row.created_at)}</time></div>
+                      <p>{row.pesan}</p>
+                      <span className="notification-date">{new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(dateInstant(row.created_at))}</span>
+                    </div>
+                  </article>
+                ) : null)}
+                {!totalCount ? <div className="notification-empty"><div className="notification-empty-icon"><ParticipantIcon name="bell" /></div><h3>Belum ada notifikasi</h3><p>Notifikasi aktivitas peserta akan muncul di sini.</p></div> : null}
+              </div>
+            </section>
+            <Pagination path={route} page={page} hasNext={rows.length > 12} />
+          </>
+        );
+      }
+
+      return (
+        <>
+          <PageHeader eyebrow="Panitia" title="Riwayat Aktivitas" text="Pantau seluruh aktivitas yang terjadi di aplikasi KreasiWarga." />
+          <section className="history-page">
+            <div className="history-heading">
+              <div><h2>Aktivitas Terbaru</h2><p>Catatan aktivitas pengguna dan panitia.</p></div>
+              <span className="history-count">{totalCount.toLocaleString("id-ID")} aktivitas</span>
+            </div>
+            <div className="history-list">
+              {rows.slice(0, 12).map((row) => "aksi" in row ? (
+                <article className="history-card" key={row.id}>
+                  <div className="history-timeline"><div className="history-icon"><ParticipantIcon name={row.aksi === "login" ? "user" : row.aksi.includes("status") ? "folder" : row.aksi.includes("kandidat") || row.aksi.includes("pemenang") ? "trophy" : "dashboard"} /></div></div>
+                  <div className="history-content">
+                    <div className="history-card-top"><strong>{row.name || "Pengguna tidak diketahui"}</strong><time>{relativeDateLabel(row.created_at)}</time></div>
+                    <span className="history-action">{row.aksi.replaceAll("_", " ")}</span>
+                    <p>{row.keterangan || "Tidak ada keterangan tambahan."}</p>
+                    <small>{new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(dateInstant(row.created_at))}</small>
+                  </div>
+                </article>
+              ) : null)}
+              {!totalCount ? <div className="history-empty"><ParticipantIcon name="dashboard" /><h3>Belum ada riwayat aktivitas</h3><p>Aktivitas pengguna akan tercatat dan muncul di halaman ini.</p></div> : null}
+            </div>
+          </section>
+          <Pagination path={route} page={page} hasNext={rows.length > 12} />
+        </>
+      );
     }
 
     if (route === "/panitia/profil") {
       return (
-        <section className="kw-card">
-          <h1>Profil panitia</h1>
-          <ActionForm intent="profile-update" returnTo={route}>
-            <FormField label="Nama" name="name" required defaultValue={staff.name} />
-            <FormField label="Email" name="email" type="email" required defaultValue={staff.email} />
-            <label>Foto profil<input name="foto" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
-            <button className="kw-button" type="submit">Simpan profil</button>
-          </ActionForm>
-        </section>
+        <>
+          <PageHeader eyebrow="Panitia" title="Profil" text="Perbarui data akun." />
+          <section className="panel">
+            <div className="panel-b">
+              <ActionForm intent="profile-update" returnTo={route} className="form-stack">
+                <FormField label="Nama" name="name" required defaultValue={staff.name} />
+                <FormField label="Email" name="email" type="email" required defaultValue={staff.email} />
+                <label className="f">Foto profil<input className="input" name="foto" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
+                <button className="btn btn-primary" type="submit">Simpan profil</button>
+              </ActionForm>
+            </div>
+          </section>
+        </>
       );
     }
 
     if (route === "/panitia/lomba") {
       const competitions = await query<Competition>(
-        `SELECT l.*, COUNT(k.id)::int AS peserta FROM lombas l
+        `SELECT l.*, COUNT(DISTINCT k.id)::int AS peserta, u.name AS pembuat_nama,
+                STRING_AGG(DISTINCT r.nama, ', ') AS rt_names
+           FROM lombas l
            LEFT JOIN karya k ON k.lomba_id = l.id
-          GROUP BY l.id ORDER BY l.created_at DESC`,
+           LEFT JOIN users u ON u.id = l.dibuat_oleh
+           LEFT JOIN lomba_rt lr ON lr.lomba_id = l.id
+           LEFT JOIN rts r ON r.id = lr.rt_id
+          GROUP BY l.id, u.name ORDER BY l.created_at DESC`,
       );
-      return <section className="kw-stack"><h1>Kelola lomba</h1><Link className="kw-button" href="/panitia/lomba/tambah">Tambah lomba</Link>{competitions.map((item) => <article className="kw-card kw-inline" key={item.id ?? item.slug}><span>{item.nama} · {item.status} · {item.peserta} peserta · batas {dateLabel(item.batas_pendaftaran)}</span><Link href={`/panitia/lomba/${item.id}/edit`}>Edit lomba</Link><ActionForm intent="competition-delete" returnTo={route}><input type="hidden" name="competition_id" value={item.id ?? ""} /><button className="kw-button secondary" type="submit">Hapus</button></ActionForm></article>)}</section>;
+      return (
+        <>
+          <PageHeader eyebrow="Panitia" title="Kelola lomba" text="Tambah, lihat, dan kelola kompetisi yang tersedia." />
+          <section className="competition-admin">
+            <div className="competition-admin-toolbar">
+              <div className="competition-admin-count"><strong>{competitions.length}</strong><span>lomba terdaftar</span></div>
+              <Link href="/panitia/lomba/tambah" className="btn btn-primary"><ParticipantIcon name="trophy" />Tambah lomba</Link>
+            </div>
+            <div className="competition-table-panel">
+              <div className="competition-table-wrap">
+                <table className="competition-table">
+                  <thead><tr><th>Nama lomba</th><th>Cakupan</th><th>Batas pendaftaran</th><th>Peserta</th><th>Status</th><th>Pembuat</th><th>Aksi</th></tr></thead>
+                  <tbody>
+                    {competitions.map((item) => (
+                      <tr key={item.id ?? item.slug}>
+                        <td data-label="Nama lomba">
+                          <div className="competition-name">
+                            {item.gambar ? <img src={`/lomba/${item.slug}/cover`} alt={`Poster lomba ${item.nama}`} loading="lazy" /> : <span className="competition-name-placeholder"><ParticipantIcon name="trophy" /></span>}
+                            <div><strong>{item.nama}</strong><span>{item.kategori || "Tanpa kategori"}</span></div>
+                          </div>
+                        </td>
+                        <td data-label="Cakupan"><span className={`competition-scope${item.cakupan === "semua" ? " scope-all" : ""}`}>{item.cakupan === "semua" ? "Semua RT" : item.rt_names || "RT tertentu"}</span></td>
+                        <td data-label="Batas pendaftaran"><time className="competition-deadline">{dateLabel(item.batas_pendaftaran)}</time></td>
+                        <td data-label="Peserta"><span className="competition-participant"><strong>{item.peserta ?? 0}</strong><span>peserta</span></span></td>
+                        <td data-label="Status"><span className={`competition-status ${item.status === "aktif" ? "status-active" : item.status === "draft" ? "status-draft" : "status-ended"}`}>{item.status === "aktif" ? "Aktif" : item.status === "draft" ? "Draft" : "Selesai"}</span></td>
+                        <td data-label="Pembuat"><span className="competition-maker">{item.pembuat_nama || "Tidak diketahui"}</span></td>
+                        <td data-label="Aksi" className="competition-actions">
+                          {item.dibuat_oleh === staff.id ? (
+                            <>
+                              <Link href={`/panitia/lomba/${item.id}/edit`} className="competition-action competition-action-edit">Edit</Link>
+                              <ActionForm intent="competition-delete" returnTo={route}>
+                                <input type="hidden" name="competition_id" value={item.id ?? ""} />
+                                <button className="competition-action competition-action-delete" type="submit">Hapus</button>
+                              </ActionForm>
+                            </>
+                          ) : <span className="kw-muted">—</span>}
+                        </td>
+                      </tr>
+                    ))}
+                    {!competitions.length ? <tr><td colSpan={7}><div className="competition-empty"><ParticipantIcon name="trophy" /><h3>Belum ada lomba</h3><p>Buat lomba baru untuk mulai menerima karya peserta.</p><Link href="/panitia/lomba/tambah" className="btn btn-primary btn-sm">Tambah lomba</Link></div></td></tr> : null}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </>
+      );
     }
 
     if (route === "/panitia/kelola-panitia" && staff.role === "rw") {
       const page = currentPage(params);
-      const members = await query<{ id: number; name: string; email: string; aktif: boolean; rt_nama: string }>(
-        `SELECT u.id, u.name, u.email, u.aktif, r.nama AS rt_nama
+      const members = await query<{ id: number; name: string; email: string; aktif: boolean; rt_nama: string; total_count: number }>(
+        `SELECT u.id, u.name, u.email, u.aktif, r.nama AS rt_nama, COUNT(*) OVER()::int AS total_count
            FROM users u LEFT JOIN rts r ON r.id = u.rt_id
           WHERE u.role = 'panitia' ORDER BY u.name LIMIT 16 OFFSET $1`,
         [(page - 1) * 15],
       );
-      return <section className="kw-stack"><h1>Kelola panitia</h1><Link className="kw-button" href="/panitia/kelola-panitia/tambah">Tambah panitia</Link>{members.slice(0, 15).map((member) => <article className="kw-card kw-inline" key={member.id}><span>{member.name} · {member.email} · {member.rt_nama}</span><Link href={`/panitia/kelola-panitia/${member.id}/edit`}>Edit</Link><form action={submitAction}><input type="hidden" name="intent" value="staff-toggle" /><input type="hidden" name="staff_id" value={member.id} /><input type="hidden" name="return_to" value={route} /><button className="kw-button secondary" type="submit">{member.aktif ? "Nonaktifkan" : "Aktifkan"}</button></form></article>)}<Pagination path={route} page={page} hasNext={members.length > 15} /></section>;
+      return (
+        <>
+          <PageHeader eyebrow="Pengurus RW" title="Kelola panitia" text="Atur akun panitia dan penugasannya ke RT." />
+          <section className="competition-admin">
+            <div className="competition-admin-toolbar">
+              <div className="competition-admin-count"><strong>{(members[0]?.total_count ?? 0).toLocaleString("id-ID")}</strong><span>akun panitia</span></div>
+              <Link href="/panitia/kelola-panitia/tambah" className="btn btn-primary"><ParticipantIcon name="users" />Tambah panitia</Link>
+            </div>
+            <div className="competition-table-panel">
+              <div className="competition-table-wrap">
+                <table className="competition-table">
+                  <thead><tr><th>Nama</th><th>Email</th><th>RT</th><th>Status</th><th>Aksi</th></tr></thead>
+                  <tbody>
+                    {members.slice(0, 15).map((member) => (
+                      <tr key={member.id}>
+                        <td data-label="Nama"><strong>{member.name}</strong></td>
+                        <td data-label="Email">{member.email}</td>
+                        <td data-label="RT">{member.rt_nama || "Belum ditentukan"}</td>
+                        <td data-label="Status"><span className={`competition-status ${member.aktif ? "status-active" : "status-ended"}`}>{member.aktif ? "Aktif" : "Nonaktif"}</span></td>
+                        <td data-label="Aksi" className="competition-actions">
+                          <Link href={`/panitia/kelola-panitia/${member.id}/edit`} className="competition-action competition-action-edit">Edit</Link>
+                          <ActionForm intent="staff-toggle" returnTo={route}>
+                            <input type="hidden" name="staff_id" value={member.id} />
+                            <button className="competition-action competition-action-delete" type="submit">{member.aktif ? "Nonaktifkan" : "Aktifkan"}</button>
+                          </ActionForm>
+                        </td>
+                      </tr>
+                    ))}
+                    {!members.length ? <tr><td colSpan={5}><div className="competition-empty"><ParticipantIcon name="users" /><h3>Belum ada panitia</h3><p>Tambahkan panitia dan tetapkan RT penugasannya.</p><Link href="/panitia/kelola-panitia/tambah" className="btn btn-primary btn-sm">Tambah panitia</Link></div></td></tr> : null}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <Pagination path={route} page={page} hasNext={members.length > 15} />
+          </section>
+        </>
+      );
     }
 
     if (route === "/panitia/kelola-panitia/tambah" && staff.role === "rw") {
       const rts = await query<{ id: number; nama: string }>("SELECT id, nama FROM rts WHERE aktif = TRUE ORDER BY nama");
-      return <section className="kw-card"><h1>Tambah panitia</h1><ActionForm intent="staff-create" returnTo={route}><FormField label="Nama" name="name" required /><FormField label="Email" name="email" type="email" required /><FormField label="Kata sandi" name="password" type="password" required /><FormField label="Ulangi kata sandi" name="password_confirmation" type="password" required /><label>RT penugasan<select name="rt_id" required><option value="">Pilih RT</option>{rts.map((rt) => <option key={rt.id} value={rt.id}>{rt.nama}</option>)}<option value="custom">Masukkan RT lainnya</option></select></label><FormField label="Kode RT baru (jika memilih RT lainnya)" name="rt_baru_kode" /><button className="kw-button" type="submit">Buat akun panitia</button></ActionForm></section>;
+      return (
+        <>
+          <PageHeader
+            eyebrow="Pengurus RW"
+            title="Tambah panitia"
+            text="Buat akun panitia dan tetapkan RT tempat bertugas."
+            actions={<Link href="/panitia/kelola-panitia" className="btn btn-secondary">Kembali</Link>}
+          />
+          <section className="panel">
+            <div className="panel-b">
+              <ActionForm intent="staff-create" returnTo={route} className="form-stack">
+                <FormField label="Nama" name="name" required />
+                <FormField label="Email" name="email" type="email" required />
+                <FormField label="Kata sandi" name="password" type="password" required />
+                <FormField label="Ulangi kata sandi" name="password_confirmation" type="password" required />
+                <label className="f">RT penugasan
+                  <select className="input" name="rt_id" required>
+                    <option value="">Pilih RT</option>
+                    {rts.map((rt) => <option key={rt.id} value={rt.id}>{rt.nama}</option>)}
+                    <option value="custom">Masukkan RT lainnya</option>
+                  </select>
+                </label>
+                {!rts.length ? <p className="hint">Belum ada RT aktif. Pilih “Masukkan RT lainnya” untuk menambahkannya.</p> : null}
+                <FormField label="Kode RT baru (jika memilih RT lainnya)" name="rt_baru_kode" />
+                <button className="btn btn-primary" type="submit">Simpan akun</button>
+              </ActionForm>
+            </div>
+          </section>
+        </>
+      );
     }
 
     if (route === "/panitia/lomba/tambah") {
@@ -1658,7 +2158,57 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         `SELECT id, nama FROM rts WHERE aktif = TRUE AND ($1::text = 'rw' OR id = $2) ORDER BY nama`,
         [staff.role, staff.rt_id],
       );
-      return <section className="kw-card"><h1>Tambah lomba</h1><ActionForm intent="competition-create" returnTo={route}><FormField label="Nama lomba" name="nama" required /><FormField label="Tagline" name="tagline" /><FormTextArea label="Deskripsi" name="deskripsi" /><FormField label="Kategori" name="kategori" /><label>Sampul lomba<input name="gambar" type="file" accept=".jpg,.jpeg,.png,.webp" /></label><FormField label="Buka pendaftaran" name="buka_pendaftaran" type="datetime-local" /><FormField label="Batas pendaftaran" name="batas_pendaftaran" type="datetime-local" required /><label>Cakupan<select name="cakupan"><option value="semua">Semua RT</option><option value="rt">RT tertentu</option></select></label><label>RT penugasan<select name="rt_id"><option value="">Pilih RT</option>{rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}</select></label><FormTextArea label="Ketentuan (satu per baris)" name="ketentuan_text" /><label>Status<select name="status"><option value="aktif">Aktif</option><option value="draft">Draft</option><option value="selesai">Selesai</option></select></label><button className="kw-button" type="submit">Simpan lomba</button></ActionForm></section>;
+      return (
+        <>
+          <PageHeader
+            eyebrow={staff.role === "rw" ? "Pengurus RW" : "Panitia"}
+            title="Tambah lomba"
+            text="Lengkapi informasi dan jadwal kompetisi."
+            actions={<Link href="/panitia/lomba" className="btn btn-secondary">Batal</Link>}
+          />
+          <ActionForm intent="competition-create" returnTo={route} className="lomba-form-card">
+            <div className="lomba-form-grid">
+              <div className="lomba-form-column">
+                <section className="lomba-form-panel">
+                  <h2>Informasi lomba</h2>
+                  <FormField label="Nama lomba" name="nama" required />
+                  <FormField label="Tagline" name="tagline" />
+                  <FormField label="Kategori" name="kategori" />
+                  <FormTextArea label="Deskripsi" name="deskripsi" />
+                </section>
+                <section className="lomba-form-panel">
+                  <h2>Ketentuan lomba</h2>
+                  <FormTextArea label="Ketentuan (satu per baris)" name="ketentuan_text" />
+                </section>
+              </div>
+              <div className="lomba-form-column">
+                <section className="lomba-form-panel">
+                  <h2>Upload Gambar / Cover Lomba</h2>
+                  <label className="f">Sampul lomba<input className="input" name="gambar" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
+                </section>
+                <section className="lomba-form-panel">
+                  <h2>Jadwal Pendaftaran</h2>
+                  <FormField label="Waktu buka pendaftaran" name="buka_pendaftaran" type="datetime-local" />
+                  <FormField label="Batas pendaftaran" name="batas_pendaftaran" type="datetime-local" required />
+                </section>
+                <section className="lomba-form-panel">
+                  <h2>Cakupan dan status</h2>
+                  <label className="f">Cakupan
+                    <select className="input" name="cakupan"><option value="semua">Semua RT</option><option value="rt">RT tertentu</option></select>
+                  </label>
+                  <label className="f">RT penugasan
+                    <select className="input" name="rt_id"><option value="">Pilih RT</option>{rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}</select>
+                  </label>
+                  <label className="f">Status
+                    <select className="input" name="status"><option value="aktif">Aktif</option><option value="draft">Draft</option><option value="selesai">Selesai</option></select>
+                  </label>
+                </section>
+              </div>
+            </div>
+            <div className="lomba-form-actions"><button className="btn btn-primary" type="submit">Simpan lomba</button></div>
+          </ActionForm>
+        </>
+      );
     }
 
     if (segments[1] === "lomba" && segments.length === 4 && segments[3] === "edit") {
@@ -1688,51 +2238,57 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         [staff.role, staff.rt_id],
       );
       return (
-        <section className="kw-card">
-          <h1>Edit lomba</h1>
-          <ActionForm intent="competition-update" returnTo="/panitia/lomba">
+        <>
+          <PageHeader
+            eyebrow={staff.role === "rw" ? "Pengurus RW" : "Panitia"}
+            title="Edit lomba"
+            text="Perbarui informasi dan jadwal kompetisi."
+            actions={<Link href="/panitia/lomba" className="btn btn-secondary">Batal</Link>}
+          />
+          <ActionForm intent="competition-update" returnTo="/panitia/lomba" className="lomba-form-card">
             <input type="hidden" name="competition_id" value={competition.id} />
-            <FormField label="Nama lomba" name="nama" required defaultValue={competition.nama} />
-            <FormField label="Tagline" name="tagline" defaultValue={competition.tagline ?? ""} />
-            <FormTextArea label="Deskripsi" name="deskripsi" defaultValue={competition.deskripsi ?? ""} />
-            <FormField label="Kategori" name="kategori" defaultValue={competition.kategori ?? ""} />
-            <label>Sampul lomba baru<input name="gambar" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
-            <FormField
-              label="Buka pendaftaran"
-              name="buka_pendaftaran"
-              type="datetime-local"
-              defaultValue={dateTimeLocalValue(competition.buka_pendaftaran)}
-            />
-            <FormField
-              label="Batas pendaftaran"
-              name="batas_pendaftaran"
-              type="datetime-local"
-              required
-              defaultValue={dateTimeLocalValue(competition.batas_pendaftaran)}
-            />
-            <label>Cakupan
-              <select name="cakupan" defaultValue={competition.cakupan}>
-                <option value="semua">Semua RT</option>
-                <option value="rt">RT tertentu</option>
-              </select>
-            </label>
-            <label>RT penugasan
-              <select name="rt_id">
-                <option value="">Pilih RT</option>
-                {rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}
-              </select>
-            </label>
-            <FormTextArea label="Ketentuan (satu per baris)" name="ketentuan_text" defaultValue={terms} />
-            <label>Status
-              <select name="status" defaultValue={competition.status}>
-                <option value="aktif">Aktif</option>
-                <option value="draft">Draft</option>
-                <option value="selesai">Selesai</option>
-              </select>
-            </label>
-            <button className="kw-button" type="submit">Perbarui lomba</button>
+            <div className="lomba-form-grid">
+              <div className="lomba-form-column">
+                <section className="lomba-form-panel">
+                  <h2>Informasi lomba</h2>
+                  <FormField label="Nama lomba" name="nama" required defaultValue={competition.nama} />
+                  <FormField label="Tagline" name="tagline" defaultValue={competition.tagline ?? ""} />
+                  <FormField label="Kategori" name="kategori" defaultValue={competition.kategori ?? ""} />
+                  <FormTextArea label="Deskripsi" name="deskripsi" defaultValue={competition.deskripsi ?? ""} />
+                </section>
+                <section className="lomba-form-panel">
+                  <h2>Ketentuan lomba</h2>
+                  <FormTextArea label="Ketentuan (satu per baris)" name="ketentuan_text" defaultValue={terms} />
+                </section>
+              </div>
+              <div className="lomba-form-column">
+                <section className="lomba-form-panel">
+                  <h2>Upload Gambar / Cover Lomba</h2>
+                  {competition.gambar ? <figure className="lomba-cover-preview"><img src={`/lomba/${competition.slug}/cover`} alt={`Sampul ${competition.nama}`} /><figcaption>Sampul saat ini</figcaption></figure> : null}
+                  <label className="f">Sampul lomba baru<input className="input" name="gambar" type="file" accept=".jpg,.jpeg,.png,.webp" /></label>
+                </section>
+                <section className="lomba-form-panel">
+                  <h2>Jadwal Pendaftaran</h2>
+                  <FormField label="Waktu buka pendaftaran" name="buka_pendaftaran" type="datetime-local" defaultValue={dateTimeLocalValue(competition.buka_pendaftaran)} />
+                  <FormField label="Batas pendaftaran" name="batas_pendaftaran" type="datetime-local" required defaultValue={dateTimeLocalValue(competition.batas_pendaftaran)} />
+                </section>
+                <section className="lomba-form-panel">
+                  <h2>Cakupan dan status</h2>
+                  <label className="f">Cakupan
+                    <select className="input" name="cakupan" defaultValue={competition.cakupan}><option value="semua">Semua RT</option><option value="rt">RT tertentu</option></select>
+                  </label>
+                  <label className="f">RT penugasan
+                    <select className="input" name="rt_id"><option value="">Pilih RT</option>{rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}</select>
+                  </label>
+                  <label className="f">Status
+                    <select className="input" name="status" defaultValue={competition.status}><option value="aktif">Aktif</option><option value="draft">Draft</option><option value="selesai">Selesai</option></select>
+                  </label>
+                </section>
+              </div>
+            </div>
+            <div className="lomba-form-actions"><button className="btn btn-primary" type="submit">Simpan perubahan</button></div>
           </ActionForm>
-        </section>
+        </>
       );
     }
 
@@ -1750,23 +2306,32 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         [member.rt_id],
       );
       return (
-        <section className="kw-card">
-          <h1>Edit panitia</h1>
-          <ActionForm intent="staff-update" returnTo="/panitia/kelola-panitia">
-            <input type="hidden" name="staff_id" value={member.id} />
-            <FormField label="Nama" name="name" required defaultValue={member.name} />
-            <FormField label="Email" name="email" type="email" required defaultValue={member.email} />
-            <label>RT penugasan
-              <select name="rt_id" required defaultValue={member.rt_id ?? ""}>
-                <option value="">Pilih RT</option>
-                {rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}
-                <option value="custom">Masukkan RT lainnya</option>
-              </select>
-            </label>
-            <FormField label="Kode RT baru (jika memilih RT lainnya)" name="rt_baru_kode" />
-            <button className="kw-button" type="submit">Simpan perubahan</button>
-          </ActionForm>
-        </section>
+        <>
+          <PageHeader
+            eyebrow="Pengurus RW"
+            title="Edit panitia"
+            text="Perbarui data dan RT penugasan panitia."
+            actions={<Link href="/panitia/kelola-panitia" className="btn btn-secondary">Kembali</Link>}
+          />
+          <section className="panel">
+            <div className="panel-b">
+              <ActionForm intent="staff-update" returnTo="/panitia/kelola-panitia" className="form-stack">
+                <input type="hidden" name="staff_id" value={member.id} />
+                <FormField label="Nama" name="name" required defaultValue={member.name} />
+                <FormField label="Email" name="email" type="email" required defaultValue={member.email} />
+                <label className="f">RT penugasan
+                  <select className="input" name="rt_id" required defaultValue={member.rt_id ?? ""}>
+                    <option value="">Pilih RT</option>
+                    {rts.map((rt) => <option value={rt.id} key={rt.id}>{rt.nama}</option>)}
+                    <option value="custom">Masukkan RT lainnya</option>
+                  </select>
+                </label>
+                <FormField label="Kode RT baru (jika memilih RT lainnya)" name="rt_baru_kode" />
+                <button className="btn btn-primary" type="submit">Simpan perubahan</button>
+              </ActionForm>
+            </div>
+          </section>
+        </>
       );
     }
 
@@ -1792,5 +2357,5 @@ export default async function CatchAllPage({
     ["/beranda", "/karya/unggah", "/notifikasi", "/riwayat", "/profil", "/pengumuman"].includes(route) ||
     (segments[0] === "lomba" && segments[2] === "daftar")
   ) ? route : undefined;
-  return shell(content, resolvedSearchParams, user, segments.length === 0, isAuth, participantRoute);
+  return shell(content, resolvedSearchParams, user, segments.length === 0, isAuth, participantRoute, route);
 }
