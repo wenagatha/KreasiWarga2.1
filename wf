@@ -1,0 +1,92 @@
+[33mcommit d1cfdef4f7a16813070d5d43be6ade571683f794[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: ilhammiftahaimahfuzh <miftahali04@gmail.com>
+Date:   Tue Dec 15 21:50:52 2026 +0700
+
+    mencoba update
+
+[1mdiff --git a/app/Models/Lomba.php b/app/Models/Lomba.php[m
+[1mindex 0a9fc98..cff095b 100644[m
+[1m--- a/app/Models/Lomba.php[m
+[1m+++ b/app/Models/Lomba.php[m
+[36m@@ -33,7 +33,6 @@[m [mprotected function casts(): array[m
+             'buka_pendaftaran' => 'datetime',[m
+             'batas_pendaftaran' => 'datetime',[m
+             'ketentuan' => 'array',[m
+[31m-            'dibuat_oleh' => 'integer',[m
+         ];[m
+     }[m
+ [m
+[36m@@ -116,4 +115,4 @@[m [mpublic function toKompetisi(): array[m
+             'ketentuan' => $this->ketentuan ?? [],[m
+         ];[m
+     }[m
+[31m-}[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/public/css/kreasiwarga.css b/public/css/kreasiwarga.css[m
+[1mindex 73f9cdc..1ea7c44 100644[m
+[1m--- a/public/css/kreasiwarga.css[m
+[1m+++ b/public/css/kreasiwarga.css[m
+[36m@@ -678,9 +678,6 @@[m [m@media (min-width:980px){[m
+   .lomba-upload strong{font-size:14px}[m
+   .lomba-upload small{font-size:12px;color:var(--navy-soft)}[m
+   .lomba-upload>div{width:100%;margin-top:4px;text-align:left}[m
+[31m-  .lomba-cover-preview{display:grid;justify-items:center;gap:8px;margin:0}[m
+[31m-  .lomba-cover-preview img{display:block;width:min(100%,240px);max-height:300px;object-fit:cover;border:2px solid var(--navy);border-radius:var(--r-sm);box-shadow:var(--shadow)}[m
+[31m-  .lomba-cover-preview figcaption{font-size:12px;color:var(--navy-soft)}[m
+   .lomba-rt-options{display:flex;flex-direction:column;gap:8px;padding-top:4px}[m
+   .lomba-rt-options label{display:flex;align-items:center;gap:8px;font-size:14px}[m
+   .lomba-field-label{font-weight:700;font-size:13px}[m
+[1mdiff --git a/tests/Feature/KreasiWargaTest.php b/tests/Feature/KreasiWargaTest.php[m
+[1mindex bb78f1b..a377aed 100644[m
+[1m--- a/tests/Feature/KreasiWargaTest.php[m
+[1m+++ b/tests/Feature/KreasiWargaTest.php[m
+[36m@@ -4,7 +4,6 @@[m
+ [m
+ use App\Jobs\CheckPosterWithDetector;[m
+ use App\Models\Karya;[m
+[31m-use App\Models\Lomba;[m
+ use App\Models\Notifikasi;[m
+ use App\Models\User;[m
+ use Illuminate\Foundation\Testing\RefreshDatabase;[m
+[36m@@ -164,40 +163,6 @@[m [mpublic function test_panitia_can_open_lomba_management_page(): void[m
+             ->assertSee('Status Lomba');[m
+     }[m
+ [m
+[31m-    public function test_panitia_can_edit_and_delete_their_own_lomba_with_string_owner_id(): void[m
+[31m-    {[m
+[31m-        $panitia = User::factory()->panitia()->create();[m
+[31m-        $lomba = Lomba::create([[m
+[31m-            'slug' => 'lomba-panitia-test',[m
+[31m-            'nama' => 'Lomba Panitia Test',[m
+[31m-            'batas_pendaftaran' => '2030-01-01 00:00:00',[m
+[31m-            'cakupan' => 'semua',[m
+[31m-            'status' => 'draft',[m
+[31m-            'dibuat_oleh' => (string) $panitia->id,[m
+[31m-        ]);[m
+[31m-[m
+[31m-        $this->assertSame($panitia->id, $lomba->dibuat_oleh);[m
+[31m-[m
+[31m-        $this->actingAs($panitia)[m
+[31m-            ->get(route('panitia.lomba.index'))[m
+[31m-            ->assertOk()[m
+[31m-            ->assertSee(route('panitia.lomba.edit', $lomba), false)[m
+[31m-            ->assertSee(route('panitia.lomba.destroy', $lomba), false)[m
+[31m-            ->assertSee('class="confirm-dialog"', false)[m
+[31m-            ->assertSee('Tidak, batal')[m
+[31m-            ->assertSee('Ya, hapus');[m
+[31m-[m
+[31m-        $this->actingAs($panitia)[m
+[31m-            ->get(route('panitia.lomba.edit', $lomba))[m
+[31m-            ->assertOk();[m
+[31m-[m
+[31m-        $this->actingAs($panitia)[m
+[31m-            ->delete(route('panitia.lomba.destroy', $lomba))[m
+[31m-            ->assertRedirect(route('panitia.lomba.index'));[m
+[31m-[m
+[31m-        $this->assertDatabaseMissing('lombas', ['id' => $lomba->id]);[m
+[31m-    }[m
+[31m-[m
+     public function test_participant_profile_sidebar_only_shows_edit_profile_history_and_help(): void[m
+     {[m
+         $participant = User::factory()->create();[m
