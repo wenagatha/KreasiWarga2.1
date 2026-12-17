@@ -150,6 +150,120 @@ a {
   background: #f0f1ed;
 }
 
+.kw-work-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.kw-work-art {
+  display: grid;
+  min-height: 360px;
+  place-items: center;
+  padding: 20px;
+  border-radius: 14px;
+  background: #f6f3eb;
+}
+
+.kw-work-art .kw-poster {
+  max-height: min(72vh, 760px);
+}
+
+.kw-work-info {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  padding: 26px;
+  border: 1px solid #eee6d8;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fffdf9, #fbf6ec);
+}
+
+.kw-work-info h1,
+.kw-work-description h2 {
+  margin: 0;
+}
+
+.kw-work-eyebrow {
+  color: #a45b20;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.kw-work-info h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.15;
+}
+
+.kw-work-meta {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--kw-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.kw-work-meta th,
+.kw-work-meta td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--kw-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.kw-work-meta tr:last-child th,
+.kw-work-meta tr:last-child td {
+  border-bottom: 0;
+}
+
+.kw-work-meta th {
+  width: 38%;
+  color: var(--kw-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kw-work-meta td {
+  color: var(--kw-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.kw-work-rank {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #fff0d4;
+  color: #8a4b00;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kw-work-description {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 18px;
+  border: 1px solid #eee6d8;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 72%);
+  line-height: 1.65;
+}
+
+.kw-work-description h2 {
+  font-size: 16px;
+}
+
+.kw-work-description p {
+  margin: 0;
+  color: var(--kw-muted);
+  font-size: 14px;
+}
+
 .kw-upload-chart {
   display: block;
   width: 100%;
@@ -186,6 +300,30 @@ a {
 
   .kw-card {
     padding: 18px;
+  }
+
+  .kw-work-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .kw-work-art {
+    min-height: 240px;
+    padding: 12px;
+  }
+
+  .kw-work-art .kw-poster {
+    max-height: 70vh;
+  }
+
+  .kw-work-info {
+    gap: 16px;
+    padding: 18px;
+  }
+
+  .kw-work-meta th,
+  .kw-work-meta td {
+    padding: 12px;
   }
 
   .kw-table {

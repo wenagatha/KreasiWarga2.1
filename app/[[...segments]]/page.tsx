@@ -942,12 +942,39 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
       [Number(segments[1])],
     );
     if (!work) notFound();
+    const createdAt = dateInstant(work.created_at);
     return (
-      <article className="kw-card kw-stack">
-        <h1>{work.judul}</h1>
-        <p>{work.participant_name}</p>
-        <img className="kw-poster" src={`/karya/${work.id}/poster`} alt={`Poster ${work.judul}`} />
-        <p>{work.deskripsi}</p>
+      <article className="kw-card kw-work-detail">
+        <div className="kw-work-art">
+          <img className="kw-poster" src={`/karya/${work.id}/poster`} alt={`Poster ${work.judul}`} />
+        </div>
+        <section className="kw-work-info" aria-label="Informasi karya">
+          <span className="kw-work-eyebrow">Detail karya warga</span>
+          <h1>{work.judul}</h1>
+          <table className="kw-work-meta" aria-label="Informasi karya">
+            <tbody>
+              <tr>
+                <th scope="row">Pembuat</th>
+                <td>{work.participant_name ?? work.nama_peserta}</td>
+              </tr>
+              <tr>
+                <th scope="row">Tanggal unggah</th>
+                <td><time dateTime={createdAt.toISOString()}>{dateLabel(work.created_at)}</time></td>
+              </tr>
+              {work.peringkat ? (
+                <tr>
+                  <th scope="row">Penghargaan</th>
+                  <td><span className="kw-work-rank">Juara {work.peringkat}</span></td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+          <div className="kw-work-description">
+            <h2>Deskripsi karya</h2>
+            <p>{work.deskripsi || "Tidak ada deskripsi untuk karya ini."}</p>
+          </div>
+          <Link className="kw-button secondary" href="/galeri">← Kembali ke galeri</Link>
+        </section>
       </article>
     );
   }
