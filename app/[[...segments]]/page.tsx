@@ -29,6 +29,7 @@ type Work = {
   created_at: Date;
   participant_name?: string;
   participant_email?: string;
+  competition_name?: string | null;
 };
 type Announcement = {
   id: number;
@@ -1580,15 +1581,23 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
       const page = currentPage(params);
       const status = value(params, "status");
       const search = value(params, "q");
+      const selectedCompetition = route === "/panitia/karya" ? value(params, "lomba") : "";
+      const parsedCompetitionId = Number(selectedCompetition);
+      const competitionId = /^\d+$/.test(selectedCompetition) && Number.isSafeInteger(parsedCompetitionId)
+        ? parsedCompetitionId
+        : null;
       const pageSize = route === "/panitia/dashboard" ? 8 : 12;
       const works = await query<Work>(
-        `SELECT k.*, u.name AS participant_name, u.email AS participant_email
-           FROM karya k JOIN users u ON u.id = k.user_id
+        `SELECT k.*, u.name AS participant_name, u.email AS participant_email, l.nama AS competition_name
+           FROM karya k
+           JOIN users u ON u.id = k.user_id
+           LEFT JOIN lombas l ON l.id = k.lomba_id
           WHERE ($1::text = '' OR k.status = $1)
             AND ($2::text = '' OR k.judul ILIKE '%' || $2 || '%' OR k.nama_peserta ILIKE '%' || $2 || '%')
+            AND ($3::bigint IS NULL OR k.lomba_id = $3)
           ORDER BY k.created_at DESC
-          LIMIT $3 OFFSET $4`,
-        [status, search, pageSize + 1, (page - 1) * pageSize],
+          LIMIT $4 OFFSET $5`,
+        [status, search, competitionId, pageSize + 1, (page - 1) * pageSize],
       );
       if (route === "/panitia/dashboard") {
         const [[counts], dailyUploads] = await Promise.all([
@@ -1748,6 +1757,9 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
         );
       }
 
+      const competitions = await query<{ id: number; nama: string }>(
+        "SELECT id, nama FROM lombas ORDER BY created_at DESC, nama",
+      );
       return (
         <>
           <PageHeader eyebrow="Panitia" title="Karya peserta" text="Filter dan tinjau karya." />
@@ -1760,25 +1772,32 @@ async function renderPage(segments: string[], params: SearchParams, user: AppUse
                 {["menunggu", "ditinjau", "diverifikasi", "ditolak"].map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </div>
+            <div>
+              <label className="f" htmlFor="work-competition">Lomba</label>
+              <select id="work-competition" className="input" name="lomba" defaultValue={competitionId?.toString() ?? ""}>
+                <option value="">Semua lomba</option>
+                {competitions.map((competition) => <option key={competition.id} value={competition.id}>{competition.nama}</option>)}
+              </select>
+            </div>
             <button className="btn btn-primary btn-sm" type="submit">Terapkan</button>
           </form>
           <section className="panel">
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Peserta</th><th>Judul</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Peserta</th><th>Judul</th><th>Lomba</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                   {works.slice(0, pageSize).map((work) => (
                     <tr key={work.id}>
-                      <td>{work.nama_peserta}</td><td>{work.judul}</td><td><StatusBadge status={work.status} /></td>
+                      <td>{work.nama_peserta}</td><td>{work.judul}</td><td>{work.competition_name ?? "—"}</td><td><StatusBadge status={work.status} /></td>
                       <td><Link className="btn btn-secondary btn-sm" href={`/panitia/karya/${work.id}`}>Tinjau</Link></td>
                     </tr>
                   ))}
-                  {!works.length ? <tr><td colSpan={4}>Tidak ada karya.</td></tr> : null}
+                  {!works.length ? <tr><td colSpan={5}>Tidak ada karya.</td></tr> : null}
                 </tbody>
               </table>
             </div>
           </section>
-          <Pagination path={route} page={page} hasNext={works.length > pageSize} filters={{ ...(status ? { status } : {}), ...(search ? { q: search } : {}) }} />
+          <Pagination path={route} page={page} hasNext={works.length > pageSize} filters={{ ...(status ? { status } : {}), ...(search ? { q: search } : {}), ...(competitionId ? { lomba: String(competitionId) } : {}) }} />
         </>
       );
     }
